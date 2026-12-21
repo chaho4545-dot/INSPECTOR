@@ -2377,7 +2377,7 @@ window.addEventListener('appinstalled',()=>{deferredInstall=null;instUI();toast(
 matchMedia('(display-mode: standalone)').addEventListener('change',instUI);instUI();
 
 /* ---- 데이터 백업 · 다른 기기로 옮기기 (오프라인 모드: 브라우저 저장소 전체를 파일 하나로) ---- */
-const BKP_SKIP=/^(qe_auth|qe_run3|qe_theme|qe_cloudmeta)$/;   /* 로그인 상태 · 진행 중 시험 · 화면 테마 · 동기화 기록은 옮기지 않음 */
+const BKP_SKIP=/^(qe_auth|qe_run3|qe_theme|qe_cloudmeta|qe_cloudforce)$/;   /* 로그인 상태 · 진행 중 시험 · 화면 테마 · 동기화 기록은 옮기지 않음 */
 function bkpInfo(){const a=(ACFG.accts||[]).filter(x=>x.st==='approved').length;$('#bkpInfo').textContent=`이 기기: 등록 검사원 ${a}명 · 응시 기록 ${RES.length}건 · 주소 ${location.host}`+(typeof clStat==='function'?'\n'+clStat():'')}
 $('#bkpOut').onclick=async()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!BKP_SKIP.test(k))data[k]=localStorage.getItem(k)}
   await saveFile(`검사원자격인증_백업_${today()}.json`,new Blob([JSON.stringify({app:'qe-cert',v:1,at:Date.now(),from:location.host,data})],{type:'application/json'}))};
@@ -2385,10 +2385,11 @@ $('#bkpIn').onclick=()=>$('#bkpFile').click();
 $('#bkpFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(er){toast('백업 파일을 읽지 못했습니다');return}
   if(!j||j.app!=='qe-cert'||!j.data){toast('이 앱의 백업 파일이 아닙니다');return}
   let acc=0,res=0;try{acc=(JSON.parse(j.data.qe_acfg||'{}').accts||[]).filter(x=>x.st==='approved').length;res=JSON.parse(j.data.qe_results||'[]').length}catch(er){}
-  if(!await ask(`백업 파일을 불러올까요?\n\n만든 날: ${dt(j.at)} (${j.from||'-'})\n등록 검사원 ${acc}명 · 응시 기록 ${res}건\n\n이 기기에 있던 데이터는 백업 파일 내용으로 바뀝니다. 불러온 뒤 화면을 새로 고칩니다.`,'불러오기'))return;
+  if(!await ask(`백업 파일을 불러올까요?\n\n만든 날: ${dt(j.at)} (${j.from||'-'})\n등록 검사원 ${acc}명 · 응시 기록 ${res}건\n\n이 기기와 클라우드(모든 기기)의 데이터가 백업 파일 내용으로 바뀝니다. 불러온 뒤 화면을 새로 고칩니다.`,'불러오기'))return;
   Object.keys(localStorage).filter(k=>!BKP_SKIP.test(k)).forEach(k=>localStorage.removeItem(k));
   try{Object.entries(j.data).forEach(([k,v])=>localStorage.setItem(k,v))}catch(er){toast('저장 공간이 부족합니다: '+er.message);return}
-  toast('불러왔습니다. 새로 고칩니다…');setTimeout(()=>location.reload(),800)};
+  try{localStorage.setItem('qe_cloudforce','1')}catch(er){}   /* 다시 열 때 이 백업 내용을 클라우드 기준으로 올림 */
+  toast('불러왔습니다. 새로 고칩니다…');setTimeout(()=>location.reload(),1500)};
 
 /* ---- 로그인 화면 키보드 전환: 휴대폰 기본 자판 그대로, 입력칸 아래 [영문][한글][숫자][특수문자] 버튼으로 자판 종류 변경 ---- */
 Object.entries({ko:{kbEn:'영문',kbKo:'한글',kbNum:'숫자',kbSym:'특수문자'},en:{kbEn:'ABC',kbKo:'한글',kbNum:'123',kbSym:'!#@'}}).forEach(([l,o])=>{if(LG[l])Object.assign(LG[l],o)});
@@ -2444,7 +2445,8 @@ function clJoin(k,m,cOf,local){const sp=CL_SPEC[k],lids=[...clSplit(k,local).key
   if(sp.x){const o=m.has('_')?P('_'):(local&&typeof local==='object'?Object.assign({},local):{});Object.keys(sp.x).forEach(f=>o[f]=ids(f+':').map(P));return o}
   return m.has('_')?P('_'):local}
 /* 3자 병합: L(이 기기) · R(클라우드) · S(지난 동기화 때 이 기기 값의 지문) */
-function clMerge(L,R,S){const res=new Map(),set=[],del=[];
+function clMerge(L,R,S,force){const res=new Map(),set=[],del=[];
+  if(force){L.forEach((l,id)=>{res.set(id,l);if(l!==R.get(id))set.push([id,l])});R.forEach((r,id)=>{if(!L.has(id))del.push(id)});return{res,set,del}}   /* 백업 불러오기: 이 기기 내용이 기준 */
   new Set([...L.keys(),...R.keys(),...Object.keys(S)]).forEach(id=>{const l=L.get(id),r=R.get(id),s=S[id];
     if(l!==undefined&&(s===undefined?r===undefined:clH(l)!==s)){res.set(id,l);if(l!==r)set.push([id,l])}   /* 이 기기에서 새로 만들거나 고침 → 올림 */
     else if(l===undefined&&s!==undefined){if(r!==undefined){if(clH(r)===s)del.push(id);else res.set(id,r)}}   /* 이 기기에서 지움 → 클라우드에서도 지움 */
@@ -2460,10 +2462,10 @@ function clLoad(k){switch(k){
   case 'qe_certcfg':Object.assign(CCFG,LS.get(k,{}));break;
   case 'qe_acfg':ACFG=Object.assign({certs:[],accts:[],keep:false,idleMin:0},LS.get(k,{}));break}}
 /* 키 하나 맞추기: 바뀐 항목만 올리고, 클라우드에서 온 변경은 이 기기에 반영 */
-function clSync(k,pushOnly){if(!CL.inited||CL.wait)return false;
+function clSync(k,pushOnly,force){if(!CL.inited||CL.wait)return false;
   let raw=null;try{raw=localStorage.getItem(k)}catch(e){}let local=null;try{local=raw?JSON.parse(raw):null}catch(e){}
   const sh=CL.sh[k],R=new Map([...sh].map(([i,d])=>[i,d.v])),S=CL.meta.S[k]||{};
-  const {res,set,del}=clMerge(clSplit(k,local),R,S);
+  const {res,set,del}=clMerge(clSplit(k,local),R,S,force&&raw!=null);
   if(set.length||del.length){const now=Date.now(),ops=[];
     set.forEach(([id,v])=>{const c=(sh.get(id)||{}).c||now;sh.set(id,{v,c});ops.push(['s',clDoc(k,id),{k,i:id,v,c,t:now}])});
     del.forEach(id=>{sh.delete(id);ops.push(['d',clDoc(k,id)])});clWrite(ops)}
@@ -2511,7 +2513,9 @@ async function clInit(){if(location.protocol==='file:'||window.__clOff)return;
     if(!CL.inited){if(snap.metadata.fromCache)return;CL.inited=true;CL.at=Date.now();
       /* 처음 연결하는 기기이고 클라우드가 비어 있는데 이 기기에 검사원도 없으면 → 아무것도 올리지 않고 PC 데이터를 기다림 */
       const never=!Object.keys(CL.meta.S).length,empty=!snap.size,acc=(LS.get('qe_acfg',{}).accts||[]).length;
-      CL.wait=never&&empty&&!acc;Object.keys(CL_SPEC).forEach(k=>hit.add(k));done()}
+      CL.wait=never&&empty&&!acc;Object.keys(CL_SPEC).forEach(k=>hit.add(k));
+      if(localStorage.getItem('qe_cloudforce')){CL.wait=false;Object.keys(CL_SPEC).forEach(k=>{try{clSync(k,false,true)}catch(e){console.error(e)}});localStorage.removeItem('qe_cloudforce');toast('백업 내용을 클라우드에 올렸습니다 — 모든 기기에 반영됩니다')}
+      done()}
     else if(CL.wait&&snap.size){CL.wait=false;Object.keys(CL_SPEC).forEach(k=>hit.add(k))}
     let ch=false;hit.forEach(k=>{try{if(clSync(k))ch=true}catch(e){console.error(e)}});
     if(ch)clView();else if(hit.size&&AUTH&&location.hash==='#settings')bkpInfo()},
