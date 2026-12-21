@@ -155,7 +155,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
       <p class="note">이 앱은 지금 <b>오프라인 모드</b>라서 등록 명단·시험 결과·설정이 <b>이 기기의 이 브라우저(이 주소)</b>에만 저장됩니다. 다른 PC·휴대폰, 설치한 앱, 다른 주소(예: localhost ↔ github.io)에서는 따로 보입니다.<br>
         옮기려면 원래 기기에서 <b>[백업 파일 내려받기]</b> → 옮길 곳에서 <b>[백업 파일 불러오기]</b>를 누르세요. 백업 파일에는 개인정보가 들어 있으니 관리자만 보관하세요.</p>
       <div class="row"><button type="button" class="btn pri" id="bkpOut">백업 파일 내려받기</button><button type="button" class="btn" id="bkpIn">백업 파일 불러오기</button><input type="file" id="bkpFile" accept=".json,application/json" hidden></div>
-      <p class="note" id="bkpInfo" style="margin:8px 0 0"></p>
+      <p class="note" id="bkpInfo" style="margin:8px 0 0;white-space:pre-line"></p>
     </section>
     <section class="panel adm-only acc-only">
       <div class="row" style="justify-content:space-between"><h2 style="margin:0">자격인증 등록 · 사용자 계정</h2><div class="row"><button type="button" class="btn pri" id="stRegBulkBtn">여러 명 한꺼번에 등록 (엑셀 붙여넣기)</button><button type="button" class="btn" id="stAcXl">등록 대장 엑셀 (업무명별 시트)</button><button type="button" class="btn" id="stAcRef">새로고침</button></div></div>
@@ -2121,7 +2121,7 @@ const fbUserReady=async()=>{if(FB&&FB.au.currentUser&&!FB.au.currentUser.isAnony
 /* 비밀번호 규칙: 6자 이상 + 영문 1자 이상 */
 function pwOk(pw){return String(pw).length>=6&&/[A-Za-z]/.test(pw)}
 $('#luForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;busy(f,true);
-  try{await READY;
+  try{await READY;await clWait();
     if(LEGACY()){const emp=$('#luId').value.trim(),n=$('#luPw').value.trim();if(!emp||!n){toast(LT('fill'));return}
       try{const j=await api(`api/public/me?emp=${encodeURIComponent(emp)}&name=${encodeURIComponent(n)}`);SS.set('qe_me',JSON.stringify({e:emp,n}));setAuth({role:'user',no:'',e:emp,n:(j.me&&j.me.n)||n,d:''})}
       catch(er){const tl=I18N[LGL]||I18N.ko;toast(er.status===404?tl.notFound:tl.net)}return}
@@ -2144,7 +2144,7 @@ $('#ljForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
   const no=certNo($('#ljId').value),n=$('#ljName').value.trim(),pw=$('#ljPw').value;
   if(!no||!n||!pw){toast(LT('fill'));return}if(pw===INIT_PW){toast(LT('sameInit'));return}if(!pwOk(pw)){toast(LT('pwRule'));return}if(pw!==$('#ljPw2').value){toast(LT('pwDiff'));return}
   busy(f,true);
-  try{await READY;await fbUserReady();
+  try{await READY;await clWait();await fbUserReady();
     const cert=await ACC.cert(no);if(!cert){toast(LT('noCert'));return}const k=certTrack(cert),d=certJob(cert);
     const old=await ACC.acct(no);if(old&&old.st==='approved'){toast(LT('used'));return}if(old&&old.st==='pending'){toast(LT('already'));return}
     await ACC.request({no,n,e:no,d,k,h:await pwHash(no,pw),st:'pending',mc:false,src:'join',rq:Date.now()});
@@ -2153,7 +2153,7 @@ $('#ljForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.ta
   catch(er){console.error(er);toast(er.code==='permission-denied'?LT('noCert'):LT('net'))}finally{busy(f,false)}});
 /* 관리자 로그인 */
 $('#laForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;busy(f,true);
-  try{await READY;const pin=$('#laPin').value;if(await adminLogin($('#laEmail').value.trim(),pin)){$('#laPin').value='';adWeak=!FB&&!pwOk(pin);if(adWeak)history.replaceState(null,'','#settings');setAuth({role:'admin',e:'',n:FB&&FB.au.currentUser?FB.au.currentUser.email:'관리자'})}}finally{busy(f,false)}});
+  try{await READY;await clWait();const pin=$('#laPin').value;if(await adminLogin($('#laEmail').value.trim(),pin)){$('#laPin').value='';adWeak=!FB&&!pwOk(pin);if(adWeak)history.replaceState(null,'','#settings');setAuth({role:'admin',e:'',n:FB&&FB.au.currentUser?FB.au.currentUser.email:'관리자'})}}finally{busy(f,false)}});
 $('#logoutBtn').onclick=()=>logout();$('#stOut').onclick=()=>logout();
 /* 자동 로그아웃 (시험 진행 중에는 하지 않음) */
 let lastAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true,capture:true}));
@@ -2360,8 +2360,8 @@ window.addEventListener('appinstalled',()=>{deferredInstall=null;instUI();toast(
 matchMedia('(display-mode: standalone)').addEventListener('change',instUI);instUI();
 
 /* ---- 데이터 백업 · 다른 기기로 옮기기 (오프라인 모드: 브라우저 저장소 전체를 파일 하나로) ---- */
-const BKP_SKIP=/^(qe_auth|qe_run3|qe_theme)$/;   /* 로그인 상태 · 진행 중 시험 · 화면 테마는 옮기지 않음 */
-function bkpInfo(){const a=(ACFG.accts||[]).filter(x=>x.st==='approved').length;$('#bkpInfo').textContent=`이 기기: 등록 검사원 ${a}명 · 응시 기록 ${RES.length}건 · 주소 ${location.host}`}
+const BKP_SKIP=/^(qe_auth|qe_run3|qe_theme|qe_cloudmeta)$/;   /* 로그인 상태 · 진행 중 시험 · 화면 테마 · 동기화 기록은 옮기지 않음 */
+function bkpInfo(){const a=(ACFG.accts||[]).filter(x=>x.st==='approved').length;$('#bkpInfo').textContent=`이 기기: 등록 검사원 ${a}명 · 응시 기록 ${RES.length}건 · 주소 ${location.host}`+(typeof clStat==='function'?'\n'+clStat():'')}
 $('#bkpOut').onclick=async()=>{const data={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!BKP_SKIP.test(k))data[k]=localStorage.getItem(k)}
   await saveFile(`검사원자격인증_백업_${today()}.json`,new Blob([JSON.stringify({app:'qe-cert',v:1,at:Date.now(),from:location.host,data})],{type:'application/json'}))};
 $('#bkpIn').onclick=()=>$('#bkpFile').click();
@@ -2391,6 +2391,105 @@ $('#kbSym').addEventListener('click',e=>{const b=e.target.closest('[data-ks]');i
 
 applyTheme();applyAuthUI();route();
 const READY=detectServer().then(s=>{document.body.classList.toggle('legacy',LEGACY());if(!AUTH)renderLogin();else if(AUTH.role==='admin')updBadge();if(s)route();return s});
+
+/* =====================================================================
+   클라우드 동기화 (Firestore) — 화면·기능은 이 기기 저장 방식 그대로 두고,
+   검사원 등록·응시 결과·R&R·자격증·설정을 모든 기기(PC·휴대폰)와 실시간으로 맞춥니다.
+   항목마다 문서 하나(qe/{키~항목})로 저장해 여러 기기가 동시에 써도 서로 덮어쓰지 않습니다.
+   ===================================================================== */
+const CLOUD_CONFIG={apiKey:"AIzaSyCgfFSA60zmBfJeMBxw7sNrDpNLSk2Rh10",authDomain:"inspector-185c8.firebaseapp.com",projectId:"inspector-185c8",storageBucket:"inspector-185c8.firebasestorage.app",messagingSenderId:"53729583720",appId:"1:53729583720:web:a04b460cf251a17c1791dd"};
+const CL_COL='qe';
+const CL_SPEC={qe_results:{a:r=>(r.e||'')+'|'+(r.t||'')},qe_rrsub:{a:s=>s.id},grr_hist:{a:h=>h.id},
+  qe_yplan:{o:1},qe_certdoc:{o:1},qe_certphoto:{o:1},qe_perf:{o:1},
+  qe_acfg:{x:{accts:a=>a.no,certs:c=>c.no}},qe_bank3:{},qe_rrcfg:{},qe_certcfg:{}};
+const CL={on:false,inited:false,wait:false,mute:false,err:'',at:0,ready:null,sh:{},db:null,F:null,
+  meta:(()=>{try{const m=JSON.parse(localStorage.getItem('qe_cloudmeta')||'null');return m&&m.pid===CLOUD_CONFIG.projectId?m:{pid:CLOUD_CONFIG.projectId,S:{}}}catch(e){return{pid:CLOUD_CONFIG.projectId,S:{}}}})()};
+Object.keys(CL_SPEC).forEach(k=>CL.sh[k]=new Map());
+const clH=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+'.'+s.length.toString(36)};
+const clArr=(arr,idf,pre,m)=>{const used=new Set();(Array.isArray(arr)?arr:[]).forEach(x=>{let id=x==null?null:idf(x);id=pre+(id==null||id===''?'h'+clH(JSON.stringify(x)):String(id));let j=id,n=1;while(used.has(j))j=id+'#'+(n++);used.add(j);m.set(j,JSON.stringify(x))})};
+/* 값 → 항목 Map(항목id → JSON) */
+function clSplit(k,val){const sp=CL_SPEC[k],m=new Map();if(val==null)return m;
+  if(sp.a)clArr(val,sp.a,'a:',m);
+  else if(sp.o)Object.keys(val).forEach(p=>m.set('o:'+p,JSON.stringify(val[p])));
+  else if(sp.x){const rest=Object.assign({},val);Object.keys(sp.x).forEach(f=>{clArr(val[f],sp.x[f],f+':',m);delete rest[f]});m.set('_',JSON.stringify(rest))}
+  else m.set('_',JSON.stringify(val));
+  return m}
+/* 항목 Map → 값 (이 기기의 기존 순서를 지키고, 새 항목은 만든 순서대로 뒤에) */
+function clJoin(k,m,cOf,local){const sp=CL_SPEC[k],lids=[...clSplit(k,local).keys()];
+  const ids=pre=>{const all=[...m.keys()].filter(i=>i.startsWith(pre)),has=new Set(all),out=lids.filter(i=>has.has(i)),got=new Set(out);all.filter(i=>!got.has(i)).sort((a,b)=>cOf(a)-cOf(b)||(a<b?-1:1)).forEach(i=>out.push(i));return out};
+  const P=i=>JSON.parse(m.get(i));
+  if(sp.a)return ids('a:').map(P);
+  if(sp.o){const o={};ids('o:').forEach(i=>o[i.slice(2)]=P(i));return o}
+  if(sp.x){const o=m.has('_')?P('_'):(local&&typeof local==='object'?Object.assign({},local):{});Object.keys(sp.x).forEach(f=>o[f]=ids(f+':').map(P));return o}
+  return m.has('_')?P('_'):local}
+/* 3자 병합: L(이 기기) · R(클라우드) · S(지난 동기화 때 이 기기 값의 지문) */
+function clMerge(L,R,S){const res=new Map(),set=[],del=[];
+  new Set([...L.keys(),...R.keys(),...Object.keys(S)]).forEach(id=>{const l=L.get(id),r=R.get(id),s=S[id];
+    if(l!==undefined&&(s===undefined?r===undefined:clH(l)!==s)){res.set(id,l);if(l!==r)set.push([id,l])}   /* 이 기기에서 새로 만들거나 고침 → 올림 */
+    else if(l===undefined&&s!==undefined){if(r!==undefined){if(clH(r)===s)del.push(id);else res.set(id,r)}}   /* 이 기기에서 지움 → 클라우드에서도 지움 */
+    else if(r!==undefined)res.set(id,r)});   /* 그 밖에는 클라우드 값 (다른 기기에서 지운 항목은 여기서도 사라짐) */
+  return{res,set,del}}
+const clDoc=(k,id)=>k+'~'+encodeURIComponent(id).replace(/\./g,'%2E');
+const clSaveMeta=()=>{try{CL.meta.at=CL.at;localStorage.setItem('qe_cloudmeta',JSON.stringify(CL.meta))}catch(e){}};
+function clLoad(k){switch(k){
+  case 'qe_bank3':BANK=LS.get(k,null)||BANK;break;case 'qe_results':RES=LS.get(k,[]);break;case 'grr_hist':HIST=LS.get(k,[]);break;
+  case 'qe_rrsub':RRS=LS.get(k,[]);break;case 'qe_yplan':YP=LS.get(k,{});break;case 'qe_certdoc':CDOC=LS.get(k,{});break;
+  case 'qe_certphoto':CPH=LS.get(k,{});break;case 'qe_perf':PERF=LS.get(k,{});break;
+  case 'qe_rrcfg':RRC=Object.assign({on:true,att:{part:'',desc:'',char:'',n:30,trials:3,ref:RR_REF0()},var:{}},LS.get(k,{}));break;
+  case 'qe_certcfg':Object.assign(CCFG,LS.get(k,{}));break;
+  case 'qe_acfg':ACFG=Object.assign({certs:[],accts:[],keep:false,idleMin:0},LS.get(k,{}));break}}
+/* 키 하나 맞추기: 바뀐 항목만 올리고, 클라우드에서 온 변경은 이 기기에 반영 */
+function clSync(k,pushOnly){if(!CL.inited||CL.wait)return false;
+  let raw=null;try{raw=localStorage.getItem(k)}catch(e){}let local=null;try{local=raw?JSON.parse(raw):null}catch(e){}
+  const sh=CL.sh[k],R=new Map([...sh].map(([i,d])=>[i,d.v])),S=CL.meta.S[k]||{};
+  const {res,set,del}=clMerge(clSplit(k,local),R,S);
+  if(set.length||del.length){const now=Date.now(),ops=[];
+    set.forEach(([id,v])=>{const c=(sh.get(id)||{}).c||now;sh.set(id,{v,c});ops.push(['s',clDoc(k,id),{k,i:id,v,c,t:now}])});
+    del.forEach(id=>{sh.delete(id);ops.push(['d',clDoc(k,id)])});clWrite(ops)}
+  const nS={};res.forEach((v,id)=>nS[id]=clH(v));CL.meta.S[k]=nS;clSaveMeta();
+  if(pushOnly)return false;
+  if(!res.size&&raw==null)return false;
+  const val=clJoin(k,res,id=>(sh.get(id)||{}).c||0,local),s=JSON.stringify(val);
+  if(s===raw)return false;
+  CL.mute=true;try{localStorage.setItem(k,s)}catch(e){toast('이 기기의 저장 공간이 부족해 일부 데이터를 받지 못했습니다')}finally{CL.mute=false}
+  clLoad(k);return true}
+function clWrite(ops){const {F,db}=CL;for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);
+  ops.slice(i,i+400).forEach(o=>{const ref=F.doc(db,CL_COL,o[1]);if(o[0]==='s')b.set(ref,o[2]);else b.delete(ref)});
+  b.commit().then(()=>{CL.at=Date.now();CL.err='';clSaveMeta()}).catch(e=>{console.error(e);CL.err=e.code||e.message;
+    toast('클라우드 저장 실패: '+(e.code==='permission-denied'?'Firestore 보안 규칙을 확인하세요':/large|size|exceed/i.test(e.message)?'항목이 너무 큽니다 (사진 크기를 줄이세요)':e.message))})}}
+/* 이 기기에서 저장하면 바로 클라우드에 올림 */
+{const _set=Storage.prototype.setItem,_del=Storage.prototype.removeItem;
+  Storage.prototype.setItem=function(k,v){_set.call(this,k,v);if(this===localStorage&&CL_SPEC[k]&&!CL.mute)try{clSync(k,true)}catch(e){console.error(e)}};
+  Storage.prototype.removeItem=function(k){_del.call(this,k);if(this===localStorage&&CL_SPEC[k]&&!CL.mute)try{clSync(k,true)}catch(e){console.error(e)}}}
+/* 다른 기기에서 바뀐 내용이 오면 지금 보고 있는 관리 화면을 새로 그림 (입력 중·시험 중에는 기다림) */
+let clVT=0;function clView(){clearTimeout(clVT);clVT=setTimeout(()=>{if(!AUTH)return;
+  const a=document.activeElement;if(RUN||!$('#dlg').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/checkbox|radio|button/.test(a.type))){clView();return}
+  if(AUTH.role!=='admin')return;const v=location.hash.slice(1)||'exam';
+  try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','rr','cdoc'].includes(t.dataset.t))t.click()}
+    if(v==='settings'){bkpInfo();if(accOn())reAll()}else updBadge()}catch(e){console.error(e)}},800)}
+function clStat(){return!CL.on?'클라우드 동기화: 연결 중…':CL.err?`클라우드 동기화: 오류 (${CL.err})`:CL.wait?'클라우드 동기화: 연결됨 — 다른 기기(PC)의 데이터를 기다리는 중':CL.inited?`클라우드 동기화: 연결됨 · 모든 기기와 실시간 공유${CL.at?' · 마지막 '+dt(CL.at):''}`:'클라우드 동기화: 불러오는 중…'}
+const clWait=()=>CL.ready?Promise.race([CL.ready,new Promise(r=>setTimeout(r,8000))]):Promise.resolve();
+async function clInit(){if(location.protocol==='file:'||window.__clOff)return;
+  let F,A,app;
+  if(window.__clMock){({F,A,app}=window.__clMock)}
+  else{const base=`https://www.gstatic.com/firebasejs/${FBV}/`;[app,A,F]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')])}
+  const a=app.initializeApp(CLOUD_CONFIG,'qe-cloud'),db=F.getFirestore(a),au=A.getAuth(a);CL.F=F;CL.db=db;
+  await A.setPersistence(au,A.browserLocalPersistence).catch(()=>{});
+  await new Promise(r=>{const un=A.onAuthStateChanged(au,u=>{un();r(u)})});
+  if(!au.currentUser)await A.signInAnonymously(au);
+  CL.on=true;
+  await new Promise(done=>{F.onSnapshot(F.collection(db,CL_COL),{includeMetadataChanges:true},snap=>{
+    const hit=new Set();snap.docChanges().forEach(ch=>{const d=ch.doc.data()||{},k=d.k;if(!CL_SPEC[k])return;
+      if(ch.type==='removed')CL.sh[k].delete(d.i);else CL.sh[k].set(d.i,{v:d.v,c:d.c||0});hit.add(k)});
+    if(!CL.inited){if(snap.metadata.fromCache)return;CL.inited=true;CL.at=Date.now();
+      /* 처음 연결하는 기기이고 클라우드가 비어 있는데 이 기기에 검사원도 없으면 → 아무것도 올리지 않고 PC 데이터를 기다림 */
+      const never=!Object.keys(CL.meta.S).length,empty=!snap.size,acc=(LS.get('qe_acfg',{}).accts||[]).length;
+      CL.wait=never&&empty&&!acc;Object.keys(CL_SPEC).forEach(k=>hit.add(k));done()}
+    else if(CL.wait&&snap.size){CL.wait=false;Object.keys(CL_SPEC).forEach(k=>hit.add(k))}
+    let ch=false;hit.forEach(k=>{try{if(clSync(k))ch=true}catch(e){console.error(e)}});
+    if(ch)clView();else if(hit.size&&AUTH&&location.hash==='#settings')bkpInfo()},
+  e=>{console.error(e);CL.err=e.code||e.message;done();if(e.code==='permission-denied')toast('클라우드 동기화 권한이 없습니다 — Firestore 보안 규칙을 게시하세요')})})}
+CL.ready=clInit().catch(e=>{console.error(e);CL.err=e.code||e.message;if(/admin-restricted|operation-not-allowed/.test(CL.err))toast('클라우드 동기화: Firebase 콘솔에서 익명 로그인을 사용 설정하세요')});
 }
 </script>
 </body>
