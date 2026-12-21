@@ -728,7 +728,7 @@ function route(){if(!AUTH){VIEWS.forEach(x=>$('#v-'+x).hidden=true);return}
   if(AUTH.role==='admin'&&adWeak&&v!=='settings'){v='settings';history.replaceState(null,'','#settings');toast('관리자 PIN을 영문 포함 6자 이상으로 먼저 바꿔 주세요')}
   if(AUTH.role!=='admin'&&!['exam','settings'].includes(v)){v='exam';history.replaceState(null,'','#exam')}
   if(v!=='exam')$('#appTitle').textContent='검사원 자격인증 · 측정시스템분석';
-  if(location.hash==='#exam'&&!sessionStorage.getItem('qe_nav'))kiosk=true;
+  if(location.hash==='#exam'&&!sessionStorage.getItem('qe_nav')&&AUTH.role!=='admin')kiosk=true;if(AUTH.role==='admin')kiosk=false;   /* 관리자는 항상 위쪽 메뉴 표시 */
   document.body.classList.toggle('kiosk',kiosk&&v==='exam');
   VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
   if(v==='exam')examView();if(v==='gage-var')renderVar();if(v==='gage-att')renderAtt();if(v==='admin')adminView();if(v==='settings')renderSettings()}
