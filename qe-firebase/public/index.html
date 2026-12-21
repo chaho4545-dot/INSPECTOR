@@ -58,7 +58,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);pad
 body.kiosk .tabs,body.kiosk .top p{display:none}body.kiosk .top{padding-bottom:16px}
 </style>
 <header class="top"><div class="in">
-  <div class="topr"><span id="whoName"></span><button type="button" id="installBtn" class="btn sm" hidden onclick="if(deferredInstall){deferredInstall.prompt();deferredInstall.userChoice.finally(()=>{deferredInstall=null;this.hidden=true})}">앱 설치</button><button type="button" id="logoutBtn" class="btn sm" hidden>로그아웃</button></div>
+  <div class="topr"><span id="whoName"></span><button type="button" id="installBtn" class="btn sm" hidden>앱 설치</button><button type="button" id="logoutBtn" class="btn sm" hidden>로그아웃</button></div>
   <h1 id="appTitle">검사원 자격인증 · 측정시스템분석</h1>
   <p>휴대폰 응시·자동 채점 / Gage R&amp;R 계량형·계수형 보고서</p>
   <nav class="tabs" id="tabs">
@@ -98,6 +98,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
   <div class="lcard">
     <div class="lhead"><img src="icons/icon-192.png" alt="" width="48" height="48"><div><h2 id="lgAppT">검사원 자격인증 · MSA</h2><p class="note" data-l="sub"></p></div></div>
     <div class="chips lglang" id="lgLang" aria-label="Language"></div>
+    <div class="instbar" id="instBar" hidden><button type="button" class="btn big" id="instGo" data-l="instBtn"></button><p class="note" data-l="instSub"></p></div>
     <div class="seg" id="lgSeg"><button type="button" data-role="user" aria-pressed="true" data-l="u"></button><button type="button" data-role="admin" aria-pressed="false" data-l="a"></button></div>
     <form id="luForm" class="f2" style="grid-template-columns:1fr">
       <label><span id="luIdL"></span><input id="luId" autocomplete="username" autocapitalize="characters" spellcheck="false" required></label>
@@ -420,6 +421,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 details.bulk{margin-top:14px;border:2px solid var(--acc);border-radius:10px;background:var(--hl);padding:0 14px}details.bulk>summary{cursor:pointer;padding:12px 0;font-size:16px;list-style-position:inside}details.bulk[open]{padding-bottom:12px}details.bulk[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}
 .twho{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 12px;background:var(--panel)}.twho .twl{display:flex!important;gap:8px;align-items:center;margin:0;padding:5px 0;font-weight:400;cursor:pointer}.twho .twl input{width:auto;min-height:auto;margin:0}.twho .twg+.twg{border-top:1px solid var(--line)}.twho .twi{padding-left:24px}
 .tq{border:2px solid var(--acc);background:var(--hl);border-radius:10px;padding:12px 14px;margin:12px 0}.tq .row{margin-top:8px}
+.instbar{margin:12px 0 4px;padding:12px;border:2px solid var(--acc);border-radius:12px;background:var(--hl);text-align:center}.instbar .btn{width:100%;background:var(--acc);color:#fff;border-color:var(--acc);font-size:18px;font-weight:700}.instbar p{margin:8px 0 0}
 .btn.sm{min-height:28px;padding:0 8px;font-size:12px;margin-top:4px}
 .tbadge{display:inline-block;padding:1px 8px;border-radius:99px;background:#fff3d6;color:#8a5200;font-size:12px;font-weight:700;margin-right:4px}
 .judge{display:flex;gap:16px;align-items:center;padding:16px 18px;border-radius:14px;border:2px solid var(--line);background:var(--panel)}.judge.pass{border-color:var(--ok)}.judge.fail{border-color:#c4123f}
@@ -2313,9 +2315,37 @@ $('#stPolForm').addEventListener('submit',e=>{e.preventDefault();const f=e.targe
 /* ---- PWA: 서비스 워커 등록 + 설치 버튼 ---- */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname))&&!/claude\.ai|claudeusercontent/.test(location.hostname)){
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(reg=>{reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed'&&navigator.serviceWorker.controller)toast('새 버전이 있습니다. 앱을 다시 열면 적용됩니다.')})})}).catch(e=>console.warn('SW',e)))}
+/* ---- 앱 설치: 로그인 화면의 [앱 설치하기] + 상단 [앱 설치]
+   Chrome·Edge(안드로이드·PC)는 바로 설치 창, 아이폰·삼성 인터넷·카카오톡 등은 기기에 맞는 안내 ---- */
 let deferredInstall=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;const b=$('#installBtn');if(b)b.hidden=false});
-window.addEventListener('appinstalled',()=>{deferredInstall=null;const b=$('#installBtn');if(b)b.hidden=true});
+Object.entries({
+  ko:{instBtn:'📲 앱 설치하기',instSub:'홈 화면에 설치해 두면 다음부터 아이콘을 눌러 바로 시험을 볼 수 있습니다.',instChrome:'Chrome으로 열기',
+    instIOS:'아이폰·아이패드에서 설치하기\n\n1. Safari 아래쪽(또는 위쪽)의 공유 버튼 [□↑]을 누릅니다.\n2. 목록을 올려 [홈 화면에 추가]를 누릅니다.\n3. 오른쪽 위 [추가]를 누르면 홈 화면에 앱 아이콘이 생깁니다.',
+    instInAppIOS:'카카오톡·네이버 등 앱 안에서 연 화면에서는 설치할 수 없습니다.\n\n1. 화면 아래(또는 위)의 [⋯] 또는 공유 버튼을 누릅니다.\n2. [Safari로 열기]를 누릅니다.\n3. Safari에서 다시 [앱 설치하기]를 누르세요.',
+    instInApp:'카카오톡·네이버 등 앱 안에서 연 화면에서는 설치할 수 없습니다.\nChrome으로 열어서 설치해 주세요.\n\n[Chrome으로 열기]를 누르면 Chrome에서 이 페이지가 열립니다.\n열리지 않으면 오른쪽 위 [⋮] → [다른 브라우저로 열기]를 누르세요.',
+    instSamsung:'삼성 인터넷에서 설치하기\n\n1. 아래쪽 메뉴 [≡]를 누릅니다.\n2. [현재 페이지 추가] → [홈 화면]을 누릅니다.\n(주소창에 [설치] 아이콘이 보이면 그것을 눌러도 됩니다.)',
+    instAndroid:'Chrome에서 설치하기\n\n1. 오른쪽 위 메뉴 [⋮]를 누릅니다.\n2. [앱 설치] 또는 [홈 화면에 추가]를 누릅니다.\n3. [설치]를 누르면 홈 화면에 앱 아이콘이 생깁니다.\n\n이미 설치했다면 홈 화면의 앱 아이콘으로 여세요.',
+    instPC:'PC에서 설치하기 (Chrome · Edge)\n\n주소창 오른쪽의 [설치] 아이콘을 누르거나,\n메뉴 [⋮] → [앱] → [이 사이트를 앱으로 설치]를 누르세요.\n\n이미 설치했다면 바탕화면·시작 메뉴의 앱 아이콘으로 여세요.'},
+  en:{instBtn:'📲 Install the app',instSub:'Add it to your home screen and open the test with one tap next time.',instChrome:'Open in Chrome',
+    instIOS:'Install on iPhone / iPad\n\n1. Tap the Share button [□↑] in Safari.\n2. Scroll down and tap [Add to Home Screen].\n3. Tap [Add]. The app icon appears on your home screen.',
+    instInAppIOS:'You cannot install from a browser inside another app (KakaoTalk, etc.).\n\n1. Tap [⋯] or the Share button.\n2. Tap [Open in Safari].\n3. In Safari, tap [Install the app] again.',
+    instInApp:'You cannot install from a browser inside another app (KakaoTalk, etc.).\nPlease open this page in Chrome.\n\nTap [Open in Chrome]. If it does not open, tap [⋮] → [Open in another browser].',
+    instSamsung:'Install in Samsung Internet\n\n1. Tap the menu [≡] at the bottom.\n2. Tap [Add page to] → [Home screen].',
+    instAndroid:'Install in Chrome\n\n1. Tap the menu [⋮] at the top right.\n2. Tap [Install app] or [Add to Home screen].\n3. Tap [Install].\n\nIf it is already installed, open it from the app icon.',
+    instPC:'Install on PC (Chrome / Edge)\n\nClick the [Install] icon at the right of the address bar,\nor menu [⋮] → [Apps] → [Install this site as an app].'}
+}).forEach(([l,o])=>{if(LG[l])Object.assign(LG[l],o)});
+const UA=navigator.userAgent,isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isAndroid=/Android/.test(UA),
+  inApp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|BAND\/|everytimeApp|wv\)/i.test(UA),isSamsung=/SamsungBrowser/.test(UA);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function instUI(){const on=!isStandalone();$('#installBtn').hidden=!on;$('#instBar').hidden=!on}
+async function doInstall(){
+  if(deferredInstall){const p=deferredInstall;deferredInstall=null;p.prompt();try{await p.userChoice}catch(e){}instUI();return}   /* Chrome·Edge: 바로 설치 창 */
+  if(inApp&&isAndroid){if(await ask(LT('instInApp'),LT('instChrome'),LT('later')))location.href=`intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;return}
+  await ask(LT(inApp?'instInAppIOS':isIOS?'instIOS':isSamsung?'instSamsung':isAndroid?'instAndroid':'instPC'),LT('ok'),null)}
+$('#installBtn').onclick=doInstall;$('#instGo').onclick=doInstall;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;instUI()});
+window.addEventListener('appinstalled',()=>{deferredInstall=null;instUI();toast('앱을 설치했습니다. 홈 화면의 아이콘으로 여세요.')});
+matchMedia('(display-mode: standalone)').addEventListener('change',instUI);instUI();
 
 applyTheme();applyAuthUI();route();
 const READY=detectServer().then(s=>{document.body.classList.toggle('legacy',LEGACY());if(!AUTH)renderLogin();else if(AUTH.role==='admin')updBadge();if(s)route();return s});
