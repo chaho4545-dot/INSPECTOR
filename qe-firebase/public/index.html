@@ -539,6 +539,10 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
     <div class="panel" data-p="bank" hidden>
       <div class="row" style="justify-content:space-between"><div><h3 id="bkCount" style="font-size:20px"></h3><label style="margin-top:6px;width:auto">보기 범위<select id="bkFilter"><option value="">전체 문항</option></select></label></div>
         <div class="row"><button class="btn pri" id="bkAdd">문항 추가</button><button class="btn" id="bkXl">엑셀로 내보내기</button><button class="btn" id="bkTpl">가져오기 양식</button></div></div>
+      <details class="bulk" id="eduBox"><summary><b>교육자료 PPT 내려받기</b> <span class="note">(업무명별 · 기본 문제은행 91문항 기준)</span></summary>
+        <p class="note" style="margin-top:0">PowerPoint에서 열어 발표 모드(F5)로 띄우면 문제가 먼저 나오고, 클릭하면 정답과 핵심 포인트가 나타납니다. 발표자 노트에도 정답이 적혀 있습니다. 문제은행을 고치면 이 자료에는 자동으로 반영되지 않습니다.</p>
+        <div class="row" id="eduList"></div>
+      </details>
       <form id="qEdit" class="f2" hidden style="margin:16px 0;padding:16px;border:1px dashed var(--line);border-radius:12px">
         <label>분류<input name="cat"></label>
         <label style="grid-column:1/-1">문제<textarea name="q" rows="2"></textarea></label>
@@ -2472,6 +2476,10 @@ $('#kbSw').addEventListener('click',e=>{const b=e.target.closest('[data-km]');if
 $('#kbSym').addEventListener('click',e=>{const b=e.target.closest('[data-ks]');if(!b||!kbEl)return;const el=kbEl,c=b.dataset.ks;
   try{const s=el.selectionStart??el.value.length,t=el.selectionEnd??s;el.setRangeText(c,s,t,'end')}catch(er){el.value+=c}
   if(el.maxLength>0&&el.value.length>el.maxLength)el.value=el.value.slice(0,el.maxLength);el.dispatchEvent(new Event('input',{bubbles:true}))});
+
+/* 교육자료 PPT (public/edu) */
+$('#eduList').innerHTML=[['00_전체_91문항','전체 91문항 (교육 담당자용)'],['01_수입검사·순회검사(소형)','수입검사 · 순회검사 소형'],['02_순회검사(대형)','순회검사 대형'],['03_전수검사','전수검사'],['04_자주검사(소형)','자주검사 소형'],['05_자주검사(대형)','자주검사 대형'],['06_최종검사·GP12','최종검사 · GP12']]
+  .map(([f,l])=>`<a class="btn" href="edu/${encodeURIComponent(f)}.pptx" download="${esc(f)}.pptx" style="display:inline-flex;align-items:center;text-decoration:none">${esc(l)}</a>`).join('');
 
 /* 넓은 표가 화면보다 넓으면 위에 "옆으로 밀어서 보기" 안내 */
 function swipeHints(){$$('.scroll').forEach(s=>{const need=s.offsetParent!==null&&s.scrollWidth>s.clientWidth+4,h=s.previousElementSibling,has=h&&h.classList.contains('swipe');
