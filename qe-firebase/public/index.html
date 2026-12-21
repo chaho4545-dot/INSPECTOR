@@ -56,15 +56,28 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);pad
 .tabs a{flex:none;color:#cfd7f0;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;min-height:44px}
 .tabs a[aria-current]{background:var(--bg);color:var(--ink)}
 body.kiosk .tabs,body.kiosk .top p{display:none}body.kiosk .top{padding-bottom:16px}
+/* 휴대폰: 위쪽 메뉴를 한 화면에 모두 보이게 (넘치지 않도록 칸 나눔) */
+@media(max-width:700px){
+  .top{padding-top:10px}.top h1{font-size:19px}.top p{display:none}
+  .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:3px;margin-top:10px;overflow:visible}
+  .tabs a{display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 3px;font-size:13px;line-height:1.25;border-radius:9px 9px 0 0}
+  .tabs .lg{display:none}
+  .wrap{padding-inline:10px}.panel{padding:14px 12px}
+  .subtabs{gap:5px}.subtabs button{min-height:38px;padding:0 11px;font-size:14px}
+}
+/* 넓은 표: 옆으로 밀어서 보기 */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:thin}
+.swipe{font-size:12px;color:var(--mut);margin:6px 0 4px;text-align:right}
+@media(max-width:600px){.stack td[colspan],.stack td:only-child{padding-inline-start:0!important}.stack td[colspan]::before,.stack td:only-child::before{display:none}}
 </style>
 <header class="top"><div class="in">
   <div class="topr"><span id="whoName"></span><button type="button" id="installBtn" class="btn sm" hidden>앱 설치</button><button type="button" id="logoutBtn" class="btn sm" hidden>로그아웃</button></div>
   <h1 id="appTitle">검사원 자격인증 · 측정시스템분석</h1>
   <p>휴대폰 응시·자동 채점 / Gage R&amp;R 계량형·계수형 보고서</p>
   <nav class="tabs" id="tabs">
-    <a href="#exam" data-v="exam">자격인증 시험</a>
-    <a href="#gage-var" data-v="gage-var" class="adm">Gage R&amp;R 계량형</a>
-    <a href="#gage-att" data-v="gage-att" class="adm">Gage R&amp;R 계수형</a>
+    <a href="#exam" data-v="exam"><span class="lg">자격인증 </span>시험</a>
+    <a href="#gage-var" data-v="gage-var" class="adm"><span class="lg">Gage </span>R&amp;R 계량형</a>
+    <a href="#gage-att" data-v="gage-att" class="adm"><span class="lg">Gage </span>R&amp;R 계수형</a>
     <a href="#admin" data-v="admin" class="adm">관리자</a>
     <a href="#settings" data-v="settings">설정<span id="stBadge" class="badge" hidden></span></a>
   </nav>
@@ -2389,6 +2402,10 @@ $('#kbSym').addEventListener('click',e=>{const b=e.target.closest('[data-ks]');i
   try{const s=el.selectionStart??el.value.length,t=el.selectionEnd??s;el.setRangeText(c,s,t,'end')}catch(er){el.value+=c}
   if(el.maxLength>0&&el.value.length>el.maxLength)el.value=el.value.slice(0,el.maxLength);el.dispatchEvent(new Event('input',{bubbles:true}))});
 
+/* 넓은 표가 화면보다 넓으면 위에 "옆으로 밀어서 보기" 안내 */
+function swipeHints(){$$('.scroll').forEach(s=>{const need=s.offsetParent!==null&&s.scrollWidth>s.clientWidth+4,h=s.previousElementSibling,has=h&&h.classList.contains('swipe');
+  if(need&&!has){const d=document.createElement('div');d.className='swipe';d.textContent='↔ 표가 넓습니다 — 옆으로 밀어서 전체 보기';s.before(d)}else if(!need&&has)h.remove()})}
+{let st=0;const go=()=>{clearTimeout(st);st=setTimeout(swipeHints,250)};new MutationObserver(go).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});addEventListener('resize',go)}
 applyTheme();applyAuthUI();route();
 const READY=detectServer().then(s=>{document.body.classList.toggle('legacy',LEGACY());if(!AUTH)renderLogin();else if(AUTH.role==='admin')updBadge();if(s)route();return s});
 
