@@ -594,7 +594,14 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
       <details id="cdCfgBox" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">인증서 양식 · 회사명 · 대표이사 · 로고 · 직인</summary>
         <div class="f2" id="cdCfg" style="margin-top:8px"><label>회사 구분<input data-cc="coType"></label><label>회사명<input data-cc="co"></label><label>대표 직함<input data-cc="ceoT"></label><label>대표 성명<input data-cc="ceo"></label></div>
         <div class="row" style="margin-top:8px;align-items:center">로고<span id="cdLogoV"></span><button class="btn" data-up="logo">다른 로고로 바꾸기</button><button class="btn" data-rm="logo">기본 이미지로</button><span style="width:16px"></span>직인<span id="cdSealV"></span><button class="btn" data-up="seal">다른 직인으로 바꾸기</button><button class="btn" data-rm="seal">기본 이미지로</button></div>
-        <p class="note">회사 로고와 직인은 기본으로 들어 있습니다. 더 선명한 원본 파일이 생기면 [다른 ○○로 바꾸기]로 교체하세요(배경이 투명한 PNG가 가장 깔끔합니다). 바꾼 이미지·사진은 이 기기에 저장됩니다.</p>
+        <p class="note">회사 로고와 직인은 기본으로 들어 있습니다. 더 선명한 원본 파일이 생기면 [다른 ○○로 바꾸기]로 교체하세요(배경이 투명한 PNG가 가장 깔끔합니다). 바꾼 이미지·사진은 모든 기기(PC·휴대폰)에 함께 반영됩니다.</p>
+      </details>
+      <details id="cmBox" class="bulk"><summary><b>시험 없이 직접 발행 · 사진 미리 등록</b> <span class="note">(관리자 권한)</span></summary>
+        <p class="note" style="margin-top:0">등록된 검사원을 골라 시험·R&amp;R 결과 없이 관리자 권한으로 인증서를 발행·출력합니다. 사진은 시험 전에 미리 넣어 두면 나중에 인증서가 발행될 때 자동으로 들어갑니다. 수동 발행한 인증서는 목록에 <b>수동 발행</b>으로 표시되고, 이후 정식 평가로 인정일이 더 늦은 인증이 나오면 자동 발행분으로 바뀝니다.</p>
+        <div class="f2"><label>검색<input id="cmQ" placeholder="성명 또는 자격인증번호"></label><label>업무명<select id="cmJob"></select></label><label>표시<select id="cmShow"><option value="">전체</option><option value="nop">사진 없는 사람만</option><option value="nod">인증서 없는 사람만</option></select></label></div>
+        <div class="scroll" style="margin-top:8px;max-height:60vh;overflow:auto"><table id="cmTable" class="stack"></table></div>
+        <div class="f2" style="margin-top:12px"><label>등급<select id="cmG"><option>A</option><option>B</option><option selected>C</option></select></label><label>인정일<input type="date" id="cmCd"></label></div>
+        <div class="row" style="margin-top:10px;align-items:center"><button class="btn pri" id="cmIssue">선택한 검사원 인증서 발행</button><span class="note" id="cmN"></span></div>
       </details>
       <div class="row" style="margin:10px 0;align-items:center"><button class="btn pri" id="cdAllP">전체 출력</button><button class="btn" id="cdSelP">선택 출력</button><span class="note" id="cdStat"></span></div>
       <div class="scroll"><table id="cdTable" class="stack"></table></div>
@@ -1479,6 +1486,7 @@ async function certDocSync(){if(SERVER)return[];if(accOn())await loadAcc();
     /* 인정일 = 정기평가(필기·육안)와 R&R을 모두 마친 날 */
     const cd=[p.ex?ymd(p.ex.t):'',p.att?p.att.date:'',...(p.nv&&p.vars?Object.values(p.vars).map(v=>v.date):[])].filter(Boolean).sort().pop();
     const d=(a&&a.d)||p.d||K_JOB[p.k]||'',n=(a&&a.n)||p.n,doc=CDOC[no];
+    if(doc&&doc.man&&doc.cd>=cd)return;   /* 관리자가 직접 발행한 인증서가 더 최근이면 그대로 둠 */
     if(!doc||doc.cd!==cd)CDOC[no]={no,n,d,g:p.g,cd,vu:plus1y(cd),at:Date.now(),pc:0,pt:0};
     else Object.assign(doc,{n,d,g:p.g});
     if(a&&(!a.cd||a.cd<cd))upd.push(Object.assign({},a,{cd,vu:plus1y(cd)}))});   /* 등록 대장 인정일·유효기간도 갱신 */
@@ -1503,22 +1511,54 @@ function imgData(file,w,h,cover){return new Promise((res,rej)=>{const r=new File
 let cdSel=new Set(),cdPv='',cdUp=null,cdState=new Map();
 async function renderCdoc(){const out=await certDocSync(),cur=new Map(out.filter(x=>x.no).map(x=>[x.no,x]));
   const docs=Object.values(CDOC).sort((a,b)=>a.no<b.no?-1:1);cdState=new Map();
-  docs.forEach(c=>{const x=cur.get(c.no);cdState.set(c.no,x&&!x.ok?{t:'무효 · 현재 판정: '+x.p.st,cls:'fail',v:false}:c.vu&&c.vu<today()?{t:'유효기간 지남',cls:'fail',v:false}:{t:'유효',cls:'pass',v:true})});
+  const lastD=p=>[p.ex?ymd(p.ex.t):'',p.att?p.att.date:''].filter(Boolean).sort().pop()||'';
+  docs.forEach(c=>{const x=cur.get(c.no);cdState.set(c.no,x&&!x.ok&&!(c.man&&lastD(x.p)<=c.cd)?{t:'무효 · 현재 판정: '+x.p.st,cls:'fail',v:false}:c.vu&&c.vu<today()?{t:'유효기간 지남',cls:'fail',v:false}:{t:'유효',cls:'pass',v:true})});
   [...cdSel].forEach(no=>{if(!CDOC[no])cdSel.delete(no)});
   const valid=docs.filter(c=>cdState.get(c.no).v),noPh=valid.filter(c=>!CPH[c.no]),fresh=valid.filter(c=>!c.pc);
   $('#cdStat').textContent=docs.length?`유효 ${valid.length}장 · 사진 필요 ${noPh.length}장 · 출력 안 함 ${fresh.length}장`:'';
   $('#cdAllP').textContent=`전체 출력 (${valid.length}장)`;$('#cdSelP').textContent=`선택 출력 (${cdSel.size}장)`;
   $('#cdTable').innerHTML=docs.length?`<thead><tr><th><input type="checkbox" id="cdChkAll" aria-label="유효한 인증서 모두 선택" style="width:20px;min-height:20px" ${valid.length&&valid.every(c=>cdSel.has(c.no))?'checked':''}></th><th>자격인증번호</th><th>성명</th><th>공정</th><th>등급</th><th>인정일</th><th>유효기간</th><th>사진</th><th>상태</th><th>발행 · 출력</th><th></th></tr></thead><tbody>${docs.map(c=>{const s=cdState.get(c.no),ph=CPH[c.no];
-    return`<tr><td><input type="checkbox" data-sel="${esc(c.no)}" ${cdSel.has(c.no)?'checked':''} style="width:20px;min-height:20px" aria-label="${esc(c.n)} 선택"></td><td>${esc(c.no)}</td><td>${esc(c.n)}</td><td>${esc(c.d)}</td><td><span class="gr ${gCls(c.g)}">${esc(c.g)}</span></td><td>${dDot(c.cd)}</td><td>${dDot(c.vu)}</td>
+    return`<tr><td><input type="checkbox" data-sel="${esc(c.no)}" ${cdSel.has(c.no)?'checked':''} style="width:20px;min-height:20px" aria-label="${esc(c.n)} 선택"></td><td>${esc(c.no)}</td><td>${esc(c.n)}</td><td>${esc(c.d)}</td><td><span class="gr ${gCls(c.g)}">${esc(c.g)}</span>${c.man?'<br><span class="note">수동 발행</span>':''}</td><td>${dDot(c.cd)}</td><td>${dDot(c.vu)}</td>
     <td style="white-space:nowrap">${ph?`<img class="cdth" src="${ph}" alt="${esc(c.n)} 사진"><button class="btn" data-ph="${esc(c.no)}">변경</button> <button class="btn" data-phrm="${esc(c.no)}">지우기</button>`:`<button class="btn pri" data-ph="${esc(c.no)}">사진 추가</button>`}</td>
     <td><b class="${s.cls}">${esc(s.t)}</b></td><td class="note" style="white-space:nowrap">${dt(c.at)}<br>${c.pc?`출력 ${c.pc}회 · ${dt(c.pt)}`:'출력 안 함'}</td>
-    <td style="white-space:nowrap"><button class="btn" data-pv="${esc(c.no)}">${cdPv===c.no?'미리보기 닫기':'미리보기'}</button> <button class="btn" data-pr="${esc(c.no)}">출력</button>${s.v?'':` <button class="btn" data-del="${esc(c.no)}">삭제</button>`}</td></tr>`}).join('')}</tbody>`
+    <td style="white-space:nowrap"><button class="btn" data-pv="${esc(c.no)}">${cdPv===c.no?'미리보기 닫기':'미리보기'}</button> <button class="btn" data-pr="${esc(c.no)}">출력</button>${s.v&&!c.man?'':` <button class="btn" data-del="${esc(c.no)}">삭제</button>`}</td></tr>`}).join('')}</tbody>`
     :'<tbody><tr><td class="note">아직 발행된 인증서가 없습니다. 자격 현황에서 <b>인증</b>(A·B·C)으로 판정되면 자동으로 발행됩니다.</td></tr></tbody>';
   const nn=out.filter(x=>x.ok&&!x.no);$('#cdNoNo').innerHTML=nn.length?`자격인증번호를 찾지 못해 발행하지 못한 인증 대상: <b>${nn.map(x=>esc(x.p.n)).join(', ')}</b> — 설정 › 자격인증 등록에 같은 성명으로 등록하면 발행됩니다.`:'';
   $('#cdPrev').innerHTML=cdPv&&CDOC[cdPv]?`<div class="cdv">${cdHtml(CDOC[cdPv])}</div>`:'';
   $$('#cdCfg [data-cc]').forEach(i=>i.value=CCFG[i.dataset.cc]||'');
   $('#cdLogoV').innerHTML=`<img class="cdimg" src="${cdLogo()}" alt="로고">`+(CCFG.logo?'':'<span class="note">기본</span>');
-  $('#cdSealV').innerHTML=`<img class="cdimg" src="${cdSeal()}" alt="직인">`+(CCFG.seal?'':'<span class="note">기본</span>')}
+  $('#cdSealV').innerHTML=`<img class="cdimg" src="${cdSeal()}" alt="직인">`+(CCFG.seal?'':'<span class="note">기본</span>');cmRender()}
+/* ---- 시험 없이 직접 발행 · 사진 미리 등록 (등록된 검사원 대상) ---- */
+let cmSel=new Set();
+const cmPool=()=>ACS.filter(a=>a.st==='approved');
+function cmList(){const q=$('#cmQ').value.trim().toLowerCase(),j=$('#cmJob').value,sh=$('#cmShow').value;
+  return cmPool().filter(a=>(!q||(a.n||'').toLowerCase().includes(q)||(a.no||'').toLowerCase().includes(q))&&(!j||a.d===j)&&(sh!=='nop'||!CPH[a.no])&&(sh!=='nod'||!CDOC[a.no])).sort((a,b)=>a.no<b.no?-1:1)}
+function cmRender(){if(!$('#cmTable'))return;const jv=$('#cmJob').value,js=[...new Set(cmPool().map(a=>a.d).filter(Boolean))].sort();
+  $('#cmJob').innerHTML='<option value="">전체</option>'+js.map(d=>`<option${d===jv?' selected':''}>${esc(d)}</option>`).join('');
+  if(!$('#cmCd').value)$('#cmCd').value=today();
+  const ids=new Set(cmPool().map(a=>a.no));[...cmSel].forEach(no=>{if(!ids.has(no))cmSel.delete(no)});
+  const L=cmList();
+  $('#cmTable').innerHTML=L.length?`<thead><tr><th><input type="checkbox" id="cmAll" aria-label="보이는 검사원 모두 선택" style="width:20px;min-height:20px"${L.every(a=>cmSel.has(a.no))?' checked':''}></th><th>자격인증번호</th><th>성명</th><th>업무명</th><th>사진</th><th>인증서</th></tr></thead><tbody>${L.map(a=>{const ph=CPH[a.no],c=CDOC[a.no],s=c&&cdState.get(a.no);
+    return`<tr><td><input type="checkbox" data-cm="${esc(a.no)}" style="width:20px;min-height:20px"${cmSel.has(a.no)?' checked':''} aria-label="${esc(a.n)} 선택"></td><td>${esc(a.no)}</td><td>${esc(a.n)}</td><td>${esc(a.d||'')}</td>
+    <td style="white-space:nowrap">${ph?`<img class="cdth" src="${ph}" alt="${esc(a.n)} 사진"><button class="btn sm" data-ph="${esc(a.no)}">변경</button> <button class="btn sm" data-phrm="${esc(a.no)}">지우기</button>`:`<button class="btn sm pri" data-ph="${esc(a.no)}">사진 추가</button>`}</td>
+    <td>${c?`<span class="gr ${gCls(c.g)}">${esc(c.g)}</span> <b class="${s?s.cls:''}">${esc(s?s.t:'')}</b>${c.man?' <span class="note">수동</span>':''}<br><span class="note">${dDot(c.cd)} ~ ${dDot(c.vu)}</span>`:'<span class="note">없음</span>'}</td></tr>`}).join('')}</tbody>`
+    :'<tbody><tr><td class="note">조건에 맞는 등록 검사원이 없습니다. 설정 › 자격인증 등록에서 검사원을 먼저 등록(승인)하세요.</td></tr></tbody>';
+  $('#cmN').textContent=`선택 ${cmSel.size}명`}
+['#cmQ','#cmJob','#cmShow'].forEach(s=>$(s).addEventListener('input',cmRender));
+$('#cmTable').addEventListener('change',e=>{const t=e.target;if(t.id==='cmAll'){cmList().forEach(a=>t.checked?cmSel.add(a.no):cmSel.delete(a.no));cmRender();return}
+  if(t.dataset.cm){t.checked?cmSel.add(t.dataset.cm):cmSel.delete(t.dataset.cm);$('#cmN').textContent=`선택 ${cmSel.size}명`}});
+$('#cmTable').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,a=ACS.find(x=>x.no===(d.ph||d.phrm));
+  if(d.ph){cdUp={kind:'photo',no:d.ph};$('#cdFile').click()}
+  else if(d.phrm){if(await ask(`${(a&&a.n)||d.phrm} 사진을 지울까요?`,'지우기')){delete CPH[d.phrm];lsTry('qe_certphoto',CPH);renderCdoc()}}});
+$('#cmIssue').onclick=async()=>{const L=[...cmSel].map(no=>ACS.find(a=>a.no===no)).filter(Boolean),g=$('#cmG').value,cd=$('#cmCd').value;
+  if(!L.length){toast('발행할 검사원을 표에서 고르세요');return}if(!/^\d{4}-\d{2}-\d{2}$/.test(cd)){toast('인정일을 넣어 주세요');return}
+  const old=L.filter(a=>CDOC[a.no]),vu=plus1y(cd);
+  if(!await ask(`시험 없이 관리자 권한으로 인증서를 발행할까요?\n\n대상 ${L.length}명: ${L.slice(0,8).map(a=>a.n).join(', ')}${L.length>8?' 외':''}\n등급 ${g} · 인정일 ${dDot(cd)} · 유효기간 ${dDot(vu)}까지`+(old.length?`\n\n이미 인증서가 있는 ${old.length}명은 새 인증서로 바뀝니다.`:''),'발행'))return;
+  const now=Date.now();L.forEach(a=>{CDOC[a.no]={no:a.no,n:a.n,d:a.d||K_JOB[a.k]||'',g,cd,vu,at:now,pc:0,pt:0,man:1}});saveCD();
+  try{await ACC.putAccts(L.map(a=>Object.assign({},a,{cd,vu})))}catch(er){console.error(er)}   /* 등록 대장 인정일·유효기간도 갱신 */
+  const list=L.map(a=>CDOC[a.no]);cmSel.clear();await renderCdoc();
+  const noPh=list.filter(c=>!CPH[c.no]).length;
+  if(await ask(`인증서 ${list.length}장을 발행했습니다.`+(noPh?`\n(사진 없는 인증서 ${noPh}장 — 사진 칸이 비어 출력됩니다)`:'')+'\n\n지금 출력할까요?','출력','나중에'))cdPrint(list)};
 async function cdPrint(list){if(!list.length){toast('출력할 인증서가 없습니다');return}
   const miss=list.filter(c=>!CPH[c.no]);
   if(miss.length&&miss.length<list.length){if(!await ask(`사진이 없는 인증서가 ${miss.length}장 있습니다 (${miss.map(c=>c.n).join(', ')}).\n사진 있는 ${list.length-miss.length}장만 출력할까요?`,'사진 있는 것만 출력','취소'))return;list=list.filter(c=>CPH[c.no])}
@@ -1534,7 +1574,7 @@ $('#cdTable').addEventListener('change',e=>{const t=e.target;if(t.id==='cdChkAll
   if(t.dataset.sel){t.checked?cdSel.add(t.dataset.sel):cdSel.delete(t.dataset.sel);$('#cdSelP').textContent=`선택 출력 (${cdSel.size}장)`}});
 $('#cdTable').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.ph){cdUp={kind:'photo',no:d.ph};$('#cdFile').click()}
-  else if(d.phrm){if(await ask(`${CDOC[d.phrm].n} 사진을 지울까요?`,'지우기')){delete CPH[d.phrm];lsTry('qe_certphoto',CPH);renderCdoc()}}
+  else if(d.phrm){if(await ask(`${(CDOC[d.phrm]||{}).n||d.phrm} 사진을 지울까요?`,'지우기')){delete CPH[d.phrm];lsTry('qe_certphoto',CPH);renderCdoc()}}
   else if(d.pv){cdPv=cdPv===d.pv?'':d.pv;renderCdoc();if(cdPv)$('#cdPrev').scrollIntoView({behavior:'smooth',block:'nearest'})}
   else if(d.pr)cdPrint([CDOC[d.pr]]);
   else if(d.del){if(await ask(`${CDOC[d.del].n} (${d.del}) 인증서를 목록에서 지울까요?\n다시 인증으로 판정되면 새로 발행됩니다.`,'삭제')){delete CDOC[d.del];cdSel.delete(d.del);if(cdPv===d.del)cdPv='';saveCD();renderCdoc()}}});
@@ -1543,7 +1583,7 @@ $('#cdCfgBox').addEventListener('click',e=>{const b=e.target.closest('button');i
   else if(b.dataset.rm){CCFG[b.dataset.rm]='';lsTry('qe_certcfg',CCFG);renderCdoc()}});
 $('#cdCfgBox').addEventListener('change',e=>{const k=e.target.dataset.cc;if(!k)return;CCFG[k]=e.target.value.trim();lsTry('qe_certcfg',CCFG);renderCdoc()});
 $('#cdFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cdUp)return;const u=cdUp;cdUp=null;
-  try{if(u.kind==='photo'){const v=await imgData(f,360,480,true);const old=CPH[u.no];CPH[u.no]=v;if(!lsTry('qe_certphoto',CPH)){if(old)CPH[u.no]=old;else delete CPH[u.no];return}toast(`${CDOC[u.no]?CDOC[u.no].n:u.no} 사진을 넣었습니다`)}
+  try{if(u.kind==='photo'){const v=await imgData(f,360,480,true);const old=CPH[u.no];CPH[u.no]=v;if(!lsTry('qe_certphoto',CPH)){if(old)CPH[u.no]=old;else delete CPH[u.no];return}toast(`${CDOC[u.no]?CDOC[u.no].n:((ACS.find(a=>a.no===u.no)||{}).n||u.no)} 사진을 넣었습니다`)}
     else{const v=await imgData(f,500,500,false);const old=CCFG[u.kind];CCFG[u.kind]=v;if(!lsTry('qe_certcfg',CCFG)){CCFG[u.kind]=old;return}toast(u.kind==='seal'?'직인을 넣었습니다':'로고를 넣었습니다')}
     renderCdoc()}catch(er){toast(er.message)}});
 
