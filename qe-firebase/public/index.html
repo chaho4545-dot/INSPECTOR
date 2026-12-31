@@ -288,6 +288,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
     <section id="ex-start" class="panel" hidden>
       <h2 id="exName" style="font-size:clamp(24px,4vw,34px)"></h2>
       <p class="note" id="exMeta" style="font-size:15px;margin:8px 0 18px"></p>
+      <div class="edubar" id="exEduBar" hidden></div>
       <form id="exForm" class="f2" style="grid-template-columns:1fr">
         <div class="adm-only" id="exTJobBox"><span class="lg">테스트할 업무명 <span class="note">(누르면 검사원 구분·금형·업무명·성명·번호가 한 번에 채워집니다)</span></span><div class="chips" id="exTJob"></div>
           <div style="margin-top:12px"><span class="lg">또는 등록된 검사원으로 테스트 <span class="note">(여러 명 선택 가능 · [시작]을 누르면 한 사람씩 차례로 응시 · 결과는 테스트로만 기록)</span></span>
@@ -305,6 +306,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
       <p class="note" data-i="startNote"></p>
       <button class="btn" id="exLastBtn" hidden style="margin-top:6px" data-i="last"></button>
     </section>
+    <section id="ex-edu" class="panel" hidden><div id="eduMe"></div></section>
     <section id="ex-quiz" hidden>
       <div class="qbar"><span id="qPos" style="font-weight:700"></span><div class="prog"><i id="qProg"></i></div><span class="timer" id="qTimer"></span></div>
       <div class="panel qcard"><span class="chip" id="qCat"></span><h2 id="qText"></h2><div class="qimg" id="qImg"></div><div class="opts" id="qOpts"></div>
@@ -450,6 +452,14 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 .eduthumb{position:relative;display:block;border:0;padding:0;background:#fff;cursor:pointer;aspect-ratio:16/9}.eduthumb img{width:100%;height:100%;object-fit:cover;display:block}
 .eduthumb span{position:absolute;inset:auto 10px 10px auto;background:rgba(13,18,32,.82);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .15s}.eduthumb:hover span,.eduthumb:focus span{opacity:1}
 .edubody{padding:12px 14px 14px;border-top:1px solid var(--line)}.edubody b{display:block;font-size:16px}.edubody small{display:block;color:#667;font-size:13px;margin:2px 0 10px}.edubody .row{gap:6px}.edubody .btn{min-height:38px;padding:0 12px;font-size:14px}
+.eduset{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.edubar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:12px;margin:0 0 16px;font-size:15px;border:1.5px solid var(--line);background:var(--soft)}
+.edubar.ok{border-color:#9bd3b8;background:#eaf7f0}.edubar.no{border-color:#f0a8bb;background:#fdecf1}.edubar .sp{flex:1;min-width:180px}
+.edume .card{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:16px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
+.edume .card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;cursor:pointer}.edume .bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0}.edume .bar i{display:block;height:100%;background:var(--ok)}
+@media(max-width:600px){.edume .card{grid-template-columns:1fr}}
+.slvprog{font-size:13px;font-weight:700;color:#ffd54a;padding:0 4px}.slvbar button.slvdone{background:#1f9d6b;border-color:#1f9d6b}.slvbar button.slvdone:disabled{background:#2a3350;border-color:#3a4566;color:#8a93b0;cursor:not-allowed}
+.slvbar button.slvdone.go{animation:slvpulse 1.2s ease-in-out infinite}@keyframes slvpulse{50%{box-shadow:0 0 0 6px rgba(31,157,107,.35)}}
 .slv{position:fixed;inset:0;z-index:80;background:#0d1220;color:#fff;display:flex;flex-direction:column}
 .slvbar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#161d30;flex-wrap:wrap}.slvbar b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}.slvsp{flex:1}
 .slvbar button,.slvbar select{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #3a4566;background:#222b45;color:#fff;font-size:13px;font-weight:700;cursor:pointer;width:auto}
@@ -559,7 +569,13 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
       <p class="note">필수 = 업무능력 평가시트(갑·을) 문항. 공정검사원은 해당 사출의 불량사진 문항을 우선 채웁니다. 나머지는 교육자료(OJT·SPC·Sprue)에서 무작위. 육안검사는 B·C 유형 기호 세기(1~3단계, 100점) + 색각판 4장(4단계). <b>GP12</b> 담당자는 최종검사원과 같은 시험을 봅니다. Gage R&amp;R은 전 검사원 계수형, 공정(순회)·수입검사원은 계량형도 진행합니다.</p>
     </div>
     <div class="panel" data-p="edu" hidden>
-      <h3 style="font-size:20px">검사원 자격인증 통합 교육자료</h3>
+      <div class="eduset">
+        <label class="tchk"><input type="checkbox" id="eduOnChk"> <span><b>검사원 화면에 교육자료 표시</b><br><span class="note">검사원이 로그인하면 시험 화면에서 자기 업무의 교육자료를 휴대폰·모니터로 볼 수 있습니다. 끝까지 보면 [교육 이수] 버튼이 켜집니다.</span></span></label>
+        <label class="tchk"><input type="checkbox" id="eduReqChk"> <span><b>필기시험 · R&amp;R 실기 전에 교육 이수 필수</b><br><span class="note">이번 교육 기간(연간 계획서의 품질교육 월 기준)에 교육을 이수하지 않은 검사원은 시험과 R&amp;R 실기를 시작할 수 없습니다. 관리자 시스템 테스트는 제외됩니다.</span></span></label>
+      </div>
+      <h3 style="font-size:18px;margin-top:18px">교육 이수 현황 <span class="note" id="eduStatNote" style="font-weight:400"></span></h3>
+      <div class="scroll"><table class="stack" id="eduStat"></table></div>
+      <h3 style="font-size:20px;margin-top:22px">검사원 자격인증 통합 교육자료</h3>
       <p class="note">필기시험 91문항 기준으로 파트별(품질 기본 · 제품 식별 · 제품 구조 · 도면 해독 · 사출 이론 · 불량 유형 · 불량 판정 · 직무 · SPC) 내용을 정리한 자료입니다. 2쪽 표에서 내 업무에 해당하는 파트를 확인하고, 마지막의 문항별 학습 페이지로 문항 번호에서 해당 쪽을 찾을 수 있습니다.</p>
       <div class="educards" id="eduCards"></div>
       <p class="note" style="margin-top:12px"><b>[화면에 띄우기]</b> 앱 화면에서 바로 교육 (← → 키·클릭·밀기로 넘김, [노트] 발표자 노트, [목록] 쪽 목록, [전체화면] 프로젝터용). 휴대폰·태블릿도 됩니다.<br><b>[PowerPoint로 열기]</b> 회사 PC의 PowerPoint로 바로 열어 F5로 발표합니다.</p>
@@ -645,7 +661,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
         <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn" id="cdPasteX">닫기</button></div></div>
     </div>
     <div class="panel" data-p="yplan" hidden>      <div class="row" style="justify-content:space-between"><h3 style="font-size:20px" id="ypTitle">검사원 인증 교육 및 평가 계획서</h3><div class="row"><label style="width:auto">연도 <select id="ypYear" style="width:auto"></select></label><button class="btn" id="ypEdit">계획 편집</button><button class="btn" id="ypReset">기본 일정으로</button><button class="btn pri" id="ypXl">계획서 엑셀</button></div></div>
-      <p class="note">계획 ○ · 실적 ●. 업무 능력평가·육안검사는 응시 결과, Gage R&amp;R은 [자격 현황에 저장]한 R&amp;R 결과로 실적(<b class="au">●</b>)이 자동 표시됩니다(칸에 마우스를 올리면 대상자 이름). 품질교육처럼 자동으로 알 수 없는 실적은 실적 칸을 눌러 직접 표시하세요. [계획 편집]을 켜면 계획 칸을 눌러 ○를 넣고 빼고, 평가기관·시간을 고칠 수 있습니다.</p>
+      <p class="note">계획 ○ · 실적 ●. 업무 능력평가·육안검사는 응시 결과, Gage R&amp;R은 [자격 현황에 저장]한 R&amp;R 결과로, 품질교육은 검사원이 앱에서 [교육 이수]한 기록으로 실적(<b class="au">●</b>)이 자동 표시됩니다(칸에 마우스를 올리면 대상자 이름). 그 밖에 자동으로 알 수 없는 실적은 실적 칸을 눌러 직접 표시하세요. [계획 편집]을 켜면 계획 칸을 눌러 ○를 넣고 빼고, 평가기관·시간을 고칠 수 있습니다.</p>
       <div class="scroll"><table class="yp" id="ypTable"></table></div>
       <label style="margin-top:12px">비고<textarea id="ypNote" rows="2"></textarea></label>
     </div>
@@ -687,6 +703,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
 <div class="slv" id="slv" hidden role="dialog" aria-modal="true" aria-label="교육자료 보기">
   <div class="slvbar"><b id="slvTitle"></b><span class="slvsp"></span>
     <select id="slvJump" aria-label="쪽 이동"></select><span id="slvNo" class="slvno"></span>
+    <span id="slvProg" class="slvprog" hidden></span><button type="button" id="slvDone" class="slvdone" hidden disabled>교육 이수</button>
     <button type="button" id="slvNotes" aria-pressed="false" title="발표자 노트 (N)">노트</button><button type="button" id="slvThumbs" aria-pressed="false" title="쪽 목록 (T)">목록</button><button type="button" id="slvFs" title="전체화면 (F)">전체화면</button><button type="button" id="slvX" title="닫기 (Esc)">✕</button></div>
   <div class="slvthumbs" id="slvThumbList" hidden></div>
   <div class="slvstage" id="slvStage"><button type="button" class="slvnav prev" id="slvPrev" aria-label="이전 쪽">‹</button><img id="slvImg" alt=""><button type="button" class="slvnav next" id="slvNext" aria-label="다음 쪽">›</button></div>
@@ -844,7 +861,7 @@ const encodeRes=r=>{const p=b64e(JSON.stringify(r));return 'QE1-'+p+'-'+fnv(p+SA
 function decodeRes(code){const m=code.match(/^QE1-([A-Za-z0-9_-]+)-([0-9a-f]{6})$/);if(!m)return null;try{return Object.assign(JSON.parse(b64d(m[1])),{valid:fnv(m[1]+SALT).slice(0,6)===m[2]})}catch(e){return null}}
 let RUN=LS.get('qe_run3',null),tick=null;
 const saveRun=()=>LS.set('qe_run3',RUN);
-const SECS=['ex-start','ex-quiz','ex-visintro','ex-vis','ex-result','ex-login','ex-home','ex-att','ex-var'];
+const SECS=['ex-start','ex-edu','ex-quiz','ex-visintro','ex-vis','ex-result','ex-login','ex-home','ex-att','ex-var'];
 const show=id=>{SECS.forEach(x=>$('#'+x).hidden=x!==id);$('#langBar').hidden=!['ex-start','ex-result','ex-login','ex-home'].includes(id)};
 function applyI18n(){const t=T();$('#appTitle').textContent=t.app;$$('#v-exam [data-i]').forEach(e=>{const v=t[e.dataset.i];if(typeof v==='string')e.textContent=v});document.documentElement.lang=SEL.lang;
   $('#langBar').innerHTML=LANGS.map(([k,n])=>`<button type="button" data-lang="${k}" aria-pressed="${SEL.lang===k}">${n}</button>`).join('')}
@@ -867,7 +884,7 @@ function renderStart(){show('ex-start');testBan(false);const s=S(),t=T(),me=AUTH
   $('#exLastBtn').hidden=!LS.get('qe_last',null);
   if(lockK)$$('#exRole button,#exMold button').forEach(b=>b.disabled=b.getAttribute('aria-pressed')!=='true');
   const jd=$('#exDept');jd.innerHTML=jobOpts(me&&me.d?me.d:jd.value,LT('choose',SEL.lang));
-  if(me){$('#exNm').value=me.n;$('#exEmp').value=me.e;if(me.no&&me.e===me.no)$('#exEmp').previousElementSibling.textContent=LT('id',SEL.lang)+' *'}$('#exNm').readOnly=$('#exEmp').readOnly=!!me;jd.disabled=!!(me&&me.d);drawTJob()}
+  if(me){$('#exNm').value=me.n;$('#exEmp').value=me.e;if(me.no&&me.e===me.no)$('#exEmp').previousElementSibling.textContent=LT('id',SEL.lang)+' *'}$('#exNm').readOnly=$('#exEmp').readOnly=!!me;jd.disabled=!!(me&&me.d);drawTJob();eduBar()}
 /* 관리자 시스템 테스트: 업무명 하나만 누르면 시험 구분까지 설정 */
 const TEST_JOBS=[{l:'수입검사',d:'수입검사',k:'inc',e:'TEST-IN'},{l:'순회검사 · 소형',d:'순회검사',k:'proc-s',e:'TEST-PS'},{l:'순회검사 · 대형',d:'순회검사',k:'proc-l',e:'TEST-PL'},{l:'자주검사 · 소형',d:'자주검사',k:'self-s',e:'TEST-SS'},{l:'자주검사 · 대형',d:'자주검사',k:'self-l',e:'TEST-SL'},{l:'전수검사',d:'전수검사',k:'full-s',e:'TEST-FS'},{l:'최종검사',d:'최종검사',k:'final-l',e:'TEST-FL'},{l:'GP12',d:'GP12',k:'final-l',e:'TEST-GP'}];
 let exTJ=-1;
@@ -924,11 +941,12 @@ async function autoExam(){const a=AUTH,k=a.k,s=S(),t=T();
   const last=LS.get('qe_last',null);const go=L=>{if(rrTasks(L.r).length)rrIntro(L.r,L,t.resumeGo);else renderResult(L)};   /* 남은 과목이 있으면 이어서 볼지 묻기 */
   if(last&&last.r&&!last.r.test&&last.r.e===a.e&&last.r.x===s.examId){go(last);return}   /* 이번 회차 응시 완료 */
   const mine=RES.filter(x=>!x.test&&x.e===a.e&&x.x===s.examId).sort((p,q)=>p.t-q.t).pop();if(mine){const {valid,...rr}=mine;go({r:rr,code:encodeRes(rr),review:null});return}   /* 다른 사람이 이 기기를 쓴 뒤에도 내 결과로 */
+  if(eduReq()&&!eduOk(a)){eduView('exam');return}   /* 교육 미이수 → 교육 화면 */
   renderStart();if(!$('#dlg').hidden)return;
   const msg=`${s.title} · ${s.examId}\n${a.n} (${a.no||a.e})\n${tLabelL(k)}\n\n${t.plan(Math.min(s.total,trackQs(k).all),s.visual)}\n${t.rnr(needVar(k))}\n\n${t.startNote}`;
   if(await ask(msg,t.start,LT('later',SEL.lang))&&AUTH===a&&!RUN&&!$('#ex-start').hidden)startRun(k,{n:a.n,e:a.e,d:a.d||''})}
 const testBan=on=>{$('#testBan').hidden=!on};   /* 시스템 테스트 평가 표시 */
-function startRun(k,info){const t=T(),s=S(),qs=pickQs(k);if(!qs.length){toast(t.noQ);return false}testBan(!!info.test);
+function startRun(k,info){if(AUTH&&AUTH.role==='user'&&!info.test&&eduReq()&&!eduOk(AUTH)){eduView('exam');return false}const t=T(),s=S(),qs=pickQs(k);if(!qs.length){toast(t.noQ);return false}testBan(!!info.test);
   RUN={k,lang:SEL.lang,phase:'w',info,x:s.examId,show:s.showAnswers,start:Date.now(),deadline:s.minutes?Date.now()+s.minutes*60000:null,cur:0,away:0,ans:{},
     qs:qs.map(q=>{const o=locO(q),ord=(s.shuffleO&&o.length>2&&!/^[A-D]$/.test(q.o[0])?shuffle(range(o.length)):range(o.length));return{id:q.id,cat:q.cat,q:loc(q,'q'),img:q.img||[],a:q.a,ex:loc(q,'ex')||'',o:ord.map(i=>({i,t:o[i]}))}})};
   saveRun();renderQuiz();startTick();scrollTo(0,0);return true}
@@ -1200,7 +1218,7 @@ async function adminLogin(email,pw){
   if(SERVER){ADMIN_PIN=pw;try{await api('api/admin/check');authed=true;try{sessionStorage.setItem('qe_adpin',ADMIN_PIN)}catch(x){}return true}catch(er){ADMIN_PIN='';toast(er.status===401?'PIN이 맞지 않습니다':'서버 연결 실패');return false}}
   if(pw===String(S().pin)){authed=true;try{sessionStorage.setItem('qe_ad','1')}catch(e){}return true}toast('PIN이 맞지 않습니다');return false}
 $('#pinForm').addEventListener('submit',async e=>{e.preventDefault();if(await adminLogin($('#adEmail').value.trim(),$('#pinIn').value)){$('#pinIn').value='';adminView()}});
-$('#adTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#adTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#adBody [data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);clearInterval(monTimer);if(b.dataset.t==='yplan')renderYplan();if(b.dataset.t==='gauge')renderGauge();if(b.dataset.t==='rr'&&!SERVER){RRS=LS.get('qe_rrsub',[]);rrAdmin()}if(b.dataset.t==='cdoc'&&!SERVER)renderCdoc();if(SERVER){if(b.dataset.t==='mon'){renderMon(true);monTimer=setInterval(()=>{if(!document.hidden&&!$('[data-p=mon]').hidden)renderMon(true)},15000)}if(b.dataset.t==='plan')renderPlan();if(b.dataset.t==='roster')renderRoster();if(b.dataset.t==='cert'){srvLoad().then(renderCertSrv)}return}if(b.dataset.t==='cert'){HIST=LS.get('grr_hist',[]);renderCert()}});
+$('#adTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#adTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#adBody [data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);clearInterval(monTimer);if(b.dataset.t==='yplan')renderYplan();if(b.dataset.t==='gauge')renderGauge();if(b.dataset.t==='edu')renderEduAdmin();if(b.dataset.t==='rr'&&!SERVER){RRS=LS.get('qe_rrsub',[]);rrAdmin()}if(b.dataset.t==='cdoc'&&!SERVER)renderCdoc();if(SERVER){if(b.dataset.t==='mon'){renderMon(true);monTimer=setInterval(()=>{if(!document.hidden&&!$('[data-p=mon]').hidden)renderMon(true)},15000)}if(b.dataset.t==='plan')renderPlan();if(b.dataset.t==='roster')renderRoster();if(b.dataset.t==='cert'){srvLoad().then(renderCertSrv)}return}if(b.dataset.t==='cert'){HIST=LS.get('grr_hist',[]);renderCert()}});
 function fillSet(){const f=$('#setForm'),s=S();for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!s[el.name];else el.value=s[el.name]??''}}
 $('#setForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,s=S();for(const el of f.elements){if(!el.name)continue;s[el.name]=el.type==='checkbox'?el.checked:(el.type==='number'?+el.value:el.value.trim())}if(!s.pin)s.pin='0000';saveBank();renderCrit();toast(SERVER?'설정을 서버에 저장했습니다':'설정을 저장했습니다 (이 기기)')});
 function renderCrit(){$('#critTable').innerHTML=`<thead><tr><th>검사원 구분</th><th>사출</th><th>필기 (필수+우선+랜덤)</th><th>육안검사·색각</th><th>계수형 R&amp;R</th><th>계량형 R&amp;R</th></tr></thead><tbody>${TRACKS.map(t=>{const p=planOf(t.k);return`<tr><td style="text-align:left">${t.r}</td><td>${t.m||'-'}</td><td>${p.total}문항 (${p.core}+${p.pri}+${p.pool-p.pri})</td><td class="pass">✓</td><td class="pass">✓</td><td class="${needVar(t.k)?'pass':'note'}">${needVar(t.k)?'✓':'해당 없음'}</td></tr>`}).join('')}</tbody>`}
@@ -1462,6 +1480,7 @@ function ypActual(y){const who=new Map();
   RF.forEach(r=>{const d=new Date(r.t);if(d.getFullYear()!==y)return;const g=grpOf(r.d,r.k)||who.get(String(r.n).trim());add(g,'exam',d.getMonth()+1,r.n);if(r.vs!=null)add(g,'vis',d.getMonth()+1,r.n)});
   HIST.filter(h=>!h.test).forEach(h=>{const m=String(h.date||'').match(/^(\d{4})-(\d{2})/);if(!m||+m[1]!==y)return;
     h.people.forEach(x=>add(who.get(String(x.n).trim())||grpOf('',h.track),h.type==='var'?'var':'att',+m[2],x.n))});
+  EDUR.forEach(r=>{const d=new Date(r.ts);if(d.getFullYear()!==y)return;add(grpOf(r.d,r.k)||who.get(String(r.n).trim()),'edu',d.getMonth()+1,r.n)});   /* 교육 이수 → 품질교육 실적 */
   return A}
 function renderYplan(){const sel=$('#ypYear'),now=new Date(),cy=now.getFullYear(),def=now.getMonth()===11?cy+1:cy;
   if(!sel.options.length){const ys=new Set([cy-1,cy,cy+1,...Object.keys(YP).map(Number)]);sel.innerHTML=[...ys].sort().map(y=>`<option${y===def?' selected':''}>${y}</option>`).join('')}
@@ -1883,6 +1902,7 @@ function rrPersist(){const all=rrRunAll();if(AT&&AT.off)all[rrKey(AT.who)]={type
 function rrClear(e){const all=rrRunAll();delete all[e];LS.set('qe_rrrun',all)}
 function rrNext(r,saved){const left=rrTasks(r);rrClear(rrKey(r));
   if(saved&&left.length){AT=VR=null;const L=rrResL(r);if(L){rrIntro(L.r,L,T().savedSub(saved==='att'?T().tAtt:T().tVar));return}}   /* 과목 사이에서 쉬어 갈 수 있게 */
+  if(left.length&&AUTH&&AUTH.role==='user'&&!r.test&&eduReq()&&!eduOk(AUTH)){AT=VR=null;eduView({rr:r});return}   /* R&R 실기 전 교육 이수 확인 */
   if(left[0]==='att')return rrStartAtt(r);if(left[0]==='var')return rrStartVar(r);
   AT=VR=null;const L=rrResL(r);if(L)renderResult(L);else examView();scrollTo(0,0)}
 const rrWho=r=>({e:r.e,n:r.n,k:r.k,d:r.d||'',x:r.x,t:r.t,test:r.test?1:0});
@@ -2670,9 +2690,14 @@ $('#eduCards').addEventListener('click',e=>{const s=e.target.closest('[data-slv]
   if(s)slvOpen(+s.dataset.slv);
   else{const u=new URL(eduUrl(EDU[+p.dataset.ppt]),location.href).href;location.href='ms-powerpoint:ofv|u|'+u;toast('PowerPoint가 열리지 않으면 [PPT 내려받기]로 받아서 여세요 (회사 PC 전용)')}});
 /* 웹 슬라이드 뷰어 */
-const SLV={i:0,p:0,e:null,notes:null};
+const SLV={i:0,p:0,e:null,notes:null,trk:null,tm:0};
 const slvSrc=(e,p)=>`edu/v/${e.k}/s${pad(p+1)}.jpg`;
-async function slvOpen(i,p=0){const e=EDU[i];SLV.i=i;SLV.e=e;SLV.notes=null;$('#slvTitle').textContent=`${e.t} — 검사원 자격인증 통합 교육자료`;
+/* 교육 이수용 보기: 쪽마다 1.5초 이상 보면 확인한 쪽으로 기록 (기기에 진행 저장) → 모두 확인하면 [교육 이수] 켜짐 */
+const SLV_DWELL=1500;
+function slvTrkUI(){const T_=SLV.trk,on=!!T_;$('#slvProg').hidden=$('#slvDone').hidden=!on;if(!on)return;
+  const n=SLV.e.n,c=T_.seen.size,all=c>=n;$('#slvProg').textContent=all?`✓ ${n}쪽 모두 확인`:`확인 ${c} / ${n}쪽`;
+  const b=$('#slvDone');b.disabled=!all;b.classList.toggle('go',all);b.title=all?'눌러서 교육 이수':`모든 쪽을 확인하면 켜집니다 (남은 쪽 ${n-c})`}
+async function slvOpen(i,p=0,trk=null){const e=EDU[i];SLV.i=i;SLV.e=e;SLV.notes=null;SLV.trk=trk;if(trk&&p===0){const miss=range(e.n).find(x=>!trk.seen.has(x));p=miss==null?0:miss}$('#slvTitle').textContent=`${e.t} — 검사원 자격인증 통합 교육자료`;
   $('#slvJump').innerHTML=range(e.n).map(x=>`<option value="${x}">${x+1}쪽</option>`).join('');
   $('#slvThumbList').innerHTML=range(e.n).map(x=>`<button type="button" data-p="${x}" title="${x+1}쪽"><img loading="lazy" src="${slvSrc(e,x)}" alt=""><span>${x+1}</span></button>`).join('');
   $('#slv').hidden=false;document.body.style.overflow='hidden';slvGo(p);$('#slvNext').focus();
@@ -2682,8 +2707,12 @@ function slvGo(p){const e=SLV.e;if(!e)return;p=Math.max(0,Math.min(e.n-1,p));SLV
   $('#slvPrev').disabled=p===0;$('#slvNext').disabled=p===e.n-1;
   const nt=SLV.notes&&SLV.notes[p];$('#slvNote').textContent=SLV.notes?(nt&&nt.trim()?nt:'(이 쪽에는 발표자 노트가 없습니다)'):'발표자 노트를 불러오는 중…';
   $$('#slvThumbList button').forEach(b=>{const on=+b.dataset.p===p;b.setAttribute('aria-current',on);if(on&&!$('#slvThumbList').hidden)b.scrollIntoView({block:'nearest',inline:'center'})});
-  [p+1,p+2,p-1].forEach(x=>{if(x>=0&&x<e.n){const im=new Image();im.src=slvSrc(e,x)}})}
-function slvClose(){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#slv').hidden=true;document.body.style.overflow='';SLV.e=null;$('#slvImg').removeAttribute('src')}
+  [p+1,p+2,p-1].forEach(x=>{if(x>=0&&x<e.n){const im=new Image();im.src=slvSrc(e,x)}});
+  clearTimeout(SLV.tm);const T_=SLV.trk;if(T_){slvTrkUI();if(!T_.seen.has(p))SLV.tm=setTimeout(()=>{if(SLV.trk!==T_||SLV.p!==p||$('#slv').hidden)return;T_.seen.add(p);T_.save();slvTrkUI();
+    if(T_.seen.size>=e.n)toast('모든 쪽을 확인했습니다. 위쪽 [교육 이수]를 누르세요')},SLV_DWELL)}}
+function slvClose(){clearTimeout(SLV.tm);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#slv').hidden=true;document.body.style.overflow='';SLV.e=null;$('#slvImg').removeAttribute('src');
+  const T_=SLV.trk;SLV.trk=null;slvTrkUI();if(T_&&T_.close)T_.close()}
+$('#slvDone').onclick=()=>{const T_=SLV.trk;if(!T_||T_.seen.size<SLV.e.n)return;T_.done();T_.close=null;slvClose()};
 const slvTog=(btn,box)=>{const on=$(box).hidden;$(box).hidden=!on;$(btn).setAttribute('aria-pressed',on);if(on)slvGo(SLV.p)};
 $('#slvPrev').onclick=()=>slvGo(SLV.p-1);$('#slvNext').onclick=()=>slvGo(SLV.p+1);$('#slvX').onclick=slvClose;
 $('#slvJump').onchange=e=>slvGo(+e.target.value);
@@ -2701,6 +2730,66 @@ document.addEventListener('keydown',e=>{if($('#slv').hidden||e.target.tagName===
 {let sx=0,sy=0;const st=$('#slvStage');st.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
   st.addEventListener('touchend',e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)slvGo(SLV.p+(dx<0?1:-1))},{passive:true})}
 
+/* ===== 교육 이수 (qe_edu: 이수 기록 · 클라우드 공유) =====
+   · 관리자 설정: S().eduOn 검사원 화면에 교육자료 표시 / S().eduReq 필기·R&R 전 교육 이수 필수
+   · 교육 기간: 연간 계획서의 이 사람 그룹 '품질교육' 계획 월 기준 — 다음 계획 월까지의 구간 (직전 계획 월 다음 달 1일부터)
+     예) 2·5·8·11월 계획 → 1~2월 / 3~5월 / 6~8월 / 9~11월 / 12월 구간마다 1회 이수 */
+let EDUR=LS.get('qe_edu',[]);const saveEDUR=()=>LS.set('qe_edu',EDUR);
+const eduDeck=k=>['inc','proc-s','proc-l'].includes(k)?0:1;
+const eduOn=()=>!!(S().eduOn||S().eduReq),eduReq=()=>!!S().eduReq;
+function eduWin(d,k,now=new Date()){const y=now.getFullYear(),cur=now.getMonth()+1,g=grpOf(d||'',k);
+  const row=(YP[y]?ypOf(y):ypDefault()).rows.find(r=>r.g===g&&r.it==='edu'),P=row?range(12).filter(m=>row.plan[m]).map(m=>m+1):[];
+  const tgt=P.find(m=>m>=cur),prev=tgt!=null?P.filter(m=>m<tgt).pop():P.filter(m=>m<cur).pop(),sm=prev!=null?prev+1:1;
+  return{from:new Date(y,sm-1,1).getTime(),sm,tgt:tgt!=null?tgt:null,plan:P,g,y}}
+const eduLast=e=>EDUR.filter(r=>String(r.e)===String(e)).sort((a,b)=>b.ts-a.ts)[0];
+function eduOk(a,now){if(!a||!a.e)return true;const w=eduWin(a.d,a.k,now),d=eduDeck(a.k);
+  return EDUR.some(r=>String(r.e)===String(a.e)&&r.deck===d&&r.ts>=w.from)}
+const eduWinTxt=w=>`${w.sm}월 1일부터${w.tgt?` ${w.tgt}월까지`:' 연말까지'}`+(w.plan.length?` (연간 계획 품질교육: ${w.plan.join('·')}월)`:'');
+/* 이 기기에 저장되는 쪽 확인 진행 (사람·자료·교육 기간별) */
+const eduProgKey=(a,w)=>`${a.e}|${eduDeck(a.k)}|${w.from}`;
+function eduTrk(a,onDone){const w=eduWin(a.d,a.k),key=eduProgKey(a,w),all=LS.get('qe_eduprog',{}),seen=new Set(all[key]||[]);
+  return{seen,save(){const A=LS.get('qe_eduprog',{});A[key]=[...seen];Object.keys(A).forEach(x=>{if(!x.startsWith(a.e+'|'))return;const f=+x.split('|')[2];if(f<w.from)delete A[x]});LS.set('qe_eduprog',A)},
+    done(){const d=eduDeck(a.k);EDUR.push({id:Date.now(),e:a.e,n:a.n,d:a.d||'',k:a.k,deck:d,ts:Date.now(),pages:EDU[d].n});saveEDUR();toast(`${a.n} 교육 이수 완료 (${ymd(Date.now())})`);if(onDone)onDone()},
+    close(){eduView()}}}
+/* 검사원 화면 */
+let EDU_NEXT=null;   /* 이수 후 이어갈 일: 'exam' 또는 {rr:r} */
+function eduView(why){const a=AUTH;if(!a||a.role!=='user'){examView();return}if(why!==undefined)EDU_NEXT=why;
+  const w=eduWin(a.d,a.k),ok=eduOk(a),last=eduLast(a.e),di=eduDeck(a.k),E=EDU[di],prog=(LS.get('qe_eduprog',{})[eduProgKey(a,w)]||[]).length,pct=Math.round(100*prog/E.n),blocked=eduReq()&&!ok&&EDU_NEXT;
+  const nextL=EDU_NEXT==='exam'?'자격인증 시험 시작':EDU_NEXT&&EDU_NEXT.rr?'R&amp;R 실기 계속':'';
+  $('#eduMe').innerHTML=`<div class="edume"><h2 style="font-size:clamp(22px,4vw,30px)">교육자료</h2>
+    <p class="note" style="font-size:15px">${esc(a.n)} (${esc(a.no||a.e)}) · ${esc(tLabel(a.k))}</p>
+    ${blocked?`<div class="edubar no"><span class="sp"><b>교육을 먼저 이수해야 ${EDU_NEXT==='exam'?'자격인증 시험을':'R&amp;R 실기를'} 시작할 수 있습니다.</b><br>아래 교육자료를 끝까지 보고 [교육 이수]를 누르세요.</span></div>`:''}
+    <div class="edubar ${ok?'ok':'no'}"><span class="sp">${ok?`<b>✓ 교육 이수 완료</b> · ${ymd(last.ts)}`:`<b>교육 미이수</b>${last?` <span class="note">(지난 이수 ${ymd(last.ts)})</span>`:''}`}<br><span class="note">이번 교육 기간: ${esc(eduWinTxt(w))}</span></span></div>
+    <div class="card"><img src="edu/v/${E.k}/s01.jpg" alt="${esc(E.t)} 표지" data-edugo="1"><div><b style="font-size:18px">${esc(E.t)}</b><div class="note">${esc(E.d)}</div>
+      <div class="bar"><i style="width:${ok?100:pct}%"></i></div><div class="note">${ok?'이번 교육 기간에 이수했습니다. 다시 보며 복습할 수 있습니다.':`확인한 쪽 ${prog} / ${E.n}쪽 — 쪽마다 잠시 머물러야 확인으로 기록됩니다`}</div>
+      <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-edugo="1" style="min-height:48px;font-size:17px">${ok?'다시 보기':prog?'이어서 보기':'교육 시작'}</button></div></div></div>
+    <div class="row">${ok&&nextL?`<button type="button" class="btn pri" id="eduNext" style="min-height:52px;font-size:18px">${nextL}</button>`:''}${!blocked?'<button type="button" class="btn" id="eduBack">시험 화면으로</button>':''}<button type="button" class="btn" id="eduOther">${esc(EDU[1-di].t)} 자료 보기</button></div></div>`;
+  show('ex-edu');scrollTo(0,0)}
+$('#eduMe').addEventListener('click',e=>{const a=AUTH;if(!a)return;
+  if(e.target.closest('[data-edugo]')){const di=eduDeck(a.k);slvOpen(di,0,eduOk(a)?null:eduTrk(a,()=>eduView()));return}
+  if(e.target.closest('#eduOther')){slvOpen(1-eduDeck(a.k));return}
+  if(e.target.closest('#eduBack')){EDU_NEXT=null;renderStart();show('ex-start');return}
+  if(e.target.closest('#eduNext')){const nx=EDU_NEXT;EDU_NEXT=null;if(nx==='exam'){renderStart();show('ex-start');autoExam()}else if(nx&&nx.rr)rrNext(nx.rr)}});
+/* 시험 시작 화면의 교육 안내 줄 */
+function eduBar(){const el=$('#exEduBar'),a=AUTH&&AUTH.role==='user'?AUTH:null;if(!a||!eduOn()){el.hidden=true;return}
+  const ok=eduOk(a),last=eduLast(a.e);el.hidden=false;el.className='edubar '+(ok?'ok':'no');
+  el.innerHTML=`<span class="sp">📘 <b>교육자료</b> · ${ok?`✓ 이수 완료 (${ymd(last.ts)})`:eduReq()?'<b>미이수 — 시험 전에 교육을 먼저 이수하세요</b>':'미이수'}</span><button type="button" class="btn ${ok?'':'pri'}" id="exEduGo">${ok?'교육자료 보기':'교육 받기'}</button>`;
+  $('#exEduGo').onclick=()=>eduView(eduReq()&&!ok?'exam':null)}
+/* 관리자: 설정 + 이수 현황 */
+function renderEduAdmin(){const s=S();$('#eduOnChk').checked=!!(s.eduOn||s.eduReq);$('#eduReqChk').checked=!!s.eduReq;
+  const draw=()=>{const now=new Date(),P=new Map();(ACS||[]).filter(a=>a.st==='approved'&&TK(a.k)).forEach(a=>P.set(String(a.no),{e:a.no,n:a.n,d:a.d,k:a.k}));
+    EDUR.forEach(r=>{if(!P.has(String(r.e)))P.set(String(r.e),{e:r.e,n:r.n,d:r.d,k:r.k})});
+    const L=[...P.values()].sort((x,y)=>String(x.d).localeCompare(String(y.d),'ko')||noCmp(x.e,y.e)),done=L.filter(p=>eduOk(p,now)).length;
+    $('#eduStatNote').textContent=L.length?`· 이번 교육 기간 이수 ${done} / ${L.length}명`:'';
+    $('#eduStat').innerHTML=L.length?`<thead><tr><th>성명</th><th>자격인증번호</th><th>업무명</th><th>교육자료</th><th>이번 교육 기간</th><th>최근 이수</th><th>상태</th><th></th></tr></thead><tbody>${L.map(p=>{const w=eduWin(p.d,p.k,now),last=eduLast(p.e),ok=eduOk(p,now);
+      return`<tr><td>${esc(p.n)}</td><td>${esc(p.e)}</td><td>${esc(p.d||'')}</td><td>${esc(EDU[eduDeck(p.k)].t)}</td><td>${w.sm}월~${w.tgt?w.tgt+'월':'연말'}</td><td>${last?dt(last.ts):'-'}</td><td><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'이수':'미이수'}</b></td><td>${last?`<button class="btn sm" data-edudel="${last.id}" title="최근 이수 기록을 취소합니다">이수 취소</button>`:''}</td></tr>`}).join('')}</tbody>`
+      :'<tbody><tr><td class="note">등록된 검사원이 없습니다.</td></tr></tbody>'};
+  if(accOn())loadAcc().then(draw);else draw()}
+$('#eduOnChk').onchange=e=>{const s=S();s.eduOn=e.target.checked;if(!s.eduOn)s.eduReq=false;saveBank();renderEduAdmin();toast(s.eduOn?'검사원 화면에 교육자료를 표시합니다':'검사원 화면에서 교육자료를 숨겼습니다')};
+$('#eduReqChk').onchange=e=>{const s=S();s.eduOn=!!(s.eduOn||s.eduReq);s.eduReq=e.target.checked;if(s.eduReq)s.eduOn=true;saveBank();renderEduAdmin();toast(s.eduReq?'이제 교육을 이수해야 시험·R&R 실기를 시작할 수 있습니다':'교육 이수 없이도 시험을 볼 수 있습니다')};
+$('#eduStat').addEventListener('click',async e=>{const b=e.target.closest('[data-edudel]');if(!b)return;const r=EDUR.find(x=>String(x.id)===b.dataset.edudel);if(!r)return;
+  if(!await ask(`${r.n}의 교육 이수 기록(${dt(r.ts)})을 취소할까요?\n이수 필수 설정이면 다시 교육을 받아야 시험을 볼 수 있습니다.`,'이수 취소'))return;EDUR=EDUR.filter(x=>x!==r);saveEDUR();renderEduAdmin()});
+
 /* 넓은 표가 화면보다 넓으면 위에 "옆으로 밀어서 보기" 안내 */
 function swipeHints(){$$('.scroll').forEach(s=>{const need=s.offsetParent!==null&&s.scrollWidth>s.clientWidth+4,h=s.previousElementSibling,has=h&&h.classList.contains('swipe');
   if(need&&!has){const d=document.createElement('div');d.className='swipe';d.textContent='↔ 표가 넓습니다 — 옆으로 밀어서 전체 보기';s.before(d)}else if(!need&&has)h.remove()})}
@@ -2717,7 +2806,7 @@ const CLOUD_CONFIG={apiKey:"AIzaSyCgfFSA60zmBfJeMBxw7sNrDpNLSk2Rh10",authDomain:
 const CL_COL='qe';
 const CL_SPEC={qe_results:{a:r=>(r.e||'')+'|'+(r.t||'')},qe_rrsub:{a:s=>s.id},grr_hist:{a:h=>h.id},
   qe_yplan:{o:1},qe_certdoc:{o:1},qe_certphoto:{o:1},qe_perf:{o:1},
-  qe_acfg:{x:{accts:a=>a.no,certs:c=>c.no}},qe_bank3:{},qe_rrcfg:{},qe_certcfg:{},qe_gauges:{o:1},qe_gaugerr:{a:r=>r.id}};
+  qe_acfg:{x:{accts:a=>a.no,certs:c=>c.no}},qe_bank3:{},qe_rrcfg:{},qe_certcfg:{},qe_gauges:{o:1},qe_gaugerr:{a:r=>r.id},qe_edu:{a:r=>r.id}};
 const CL={on:false,inited:false,wait:false,mute:false,err:'',at:0,ready:null,sh:{},db:null,F:null,
   meta:(()=>{try{const m=JSON.parse(localStorage.getItem('qe_cloudmeta')||'null');return m&&m.pid===CLOUD_CONFIG.projectId?m:{pid:CLOUD_CONFIG.projectId,S:{}}}catch(e){return{pid:CLOUD_CONFIG.projectId,S:{}}}})()};
 Object.keys(CL_SPEC).forEach(k=>CL.sh[k]=new Map());
@@ -2752,7 +2841,7 @@ function clLoad(k){switch(k){
   case 'qe_bank3':BANK=LS.get(k,null)||BANK;break;case 'qe_results':RES=LS.get(k,[]);break;case 'grr_hist':HIST=LS.get(k,[]);break;
   case 'qe_rrsub':RRS=LS.get(k,[]);break;case 'qe_yplan':YP=LS.get(k,{});break;case 'qe_certdoc':CDOC=LS.get(k,{});break;
   case 'qe_certphoto':CPH=LS.get(k,{});break;case 'qe_perf':PERF=LS.get(k,{});break;
-  case 'qe_gauges':GAU=LS.get(k,{});break;case 'qe_gaugerr':GRRS=LS.get(k,[]);break;
+  case 'qe_gauges':GAU=LS.get(k,{});break;case 'qe_gaugerr':GRRS=LS.get(k,[]);break;case 'qe_edu':EDUR=LS.get(k,[]);break;
   case 'qe_rrcfg':RRC=Object.assign({on:true,att:{part:'',desc:'',char:'',n:30,trials:3,ref:RR_REF0()},var:{}},LS.get(k,{}));break;
   case 'qe_certcfg':Object.assign(CCFG,LS.get(k,{}));break;
   case 'qe_acfg':ACFG=Object.assign({certs:[],accts:[],keep:false,idleMin:0},LS.get(k,{}));break}}
@@ -2783,7 +2872,7 @@ function clWrite(ops){const {F,db}=CL;for(let i=0;i<ops.length;i+=400){const b=F
 let clVT=0;function clView(){clearTimeout(clVT);clVT=setTimeout(()=>{if(!AUTH)return;
   const a=document.activeElement;if(RUN||!$('#dlg').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/checkbox|radio|button/.test(a.type))){clView();return}
   if(AUTH.role!=='admin')return;const v=location.hash.slice(1)||'exam';
-  try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','gauge','rr','cdoc'].includes(t.dataset.t))t.click()}if(v==='gage-var')gSel();
+  try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','gauge','edu','rr','cdoc'].includes(t.dataset.t))t.click()}if(v==='gage-var')gSel();
     if(v==='settings'){bkpInfo();if(accOn())reAll()}else updBadge()}catch(e){console.error(e)}},800)}
 function clStat(){return!CL.on?'클라우드 동기화: 연결 중…':CL.err?`클라우드 동기화: 오류 (${CL.err})`:CL.wait?'클라우드 동기화: 연결됨 — 다른 기기(PC)의 데이터를 기다리는 중':CL.inited?`클라우드 동기화: 연결됨 · 모든 기기와 실시간 공유${CL.at?' · 마지막 '+dt(CL.at):''}`:'클라우드 동기화: 불러오는 중…'}
 /* 화면 맨 위 동기화 표시 */
