@@ -78,6 +78,7 @@ body.kiosk .tabs,body.kiosk .top p{display:none}body.kiosk .top{padding-bottom:1
     <a href="#exam" data-v="exam"><span class="tlong">자격인증 </span>시험</a>
     <a href="#gage-var" data-v="gage-var" class="adm"><span class="tlong">Gage </span>R&amp;R 계량형</a>
     <a href="#gage-att" data-v="gage-att" class="adm"><span class="tlong">Gage </span>R&amp;R 계수형</a>
+    <a href="#roster" data-v="roster" class="adm">등록대장</a>
     <a href="#admin" data-v="admin" class="adm">관리자</a>
     <a href="#settings" data-v="settings">설정<span id="stBadge" class="badge" hidden></span></a>
   </nav>
@@ -202,7 +203,8 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
         <p class="note" style="margin:6px 0 0">자격인증번호 칸을 비우면 규칙대로 자동 부여합니다. 인정일은 번호를 자동 부여할 때만 비우면 오늘로 넣고, 번호가 있으면 빈칸으로 둡니다. 유효기간을 비우면 인정일 + 1년으로 넣습니다. 순회·자주검사는 <b>비고란(또는 10번째 칸)에 소형/대형</b>을 적어 주세요. GP12는 최종검사와 같은 시험으로 자동 지정됩니다.</p>
         <div id="stRegLog" class="note" style="margin-top:6px;white-space:pre-line"></div>
       </details>
-      <h3 style="font-size:17px;margin:22px 0 6px">등록 대장 · 계정 목록</h3>
+      <h3 id="acSec" style="font-size:17px;margin:22px 0 6px;scroll-margin-top:12px">등록 대장 · 계정 목록</h3>
+      <div class="acq"><input type="search" id="stAcQ" placeholder="🔍 자격인증번호 · 업무명 · 성명으로 검색 (예: 26-014, 순회, 홍길동)" aria-label="등록 대장 검색" autocomplete="off"><span class="note" id="stAcQn"></span></div>
       <div class="chips" id="stAcFilter" style="margin:10px 0"></div>
       <div class="scroll"><table class="stack" id="stAccts"></table></div>
     </section>
@@ -249,6 +251,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 .timer{font:700 20px "Red Hat Display";font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
 .qcard h2{font-size:clamp(19px,2.6vw,24px);margin:8px 0 18px;line-height:1.4;white-space:pre-line}
 .lg{display:block;font-size:14px;color:var(--mut);font-weight:500;margin-bottom:6px}
+.acq{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:10px 0 0}.acq input{flex:1 1 320px;max-width:560px;min-height:48px;font-size:16px;border:2px solid var(--band);border-radius:12px;padding:0 14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;font-size:15px}
 .chips button[aria-pressed=true]{background:var(--band);border-color:var(--band);color:#fff}.chips button:disabled{opacity:.4;cursor:not-allowed}
 .plan{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.7}.plan:empty{display:none}
@@ -803,15 +806,18 @@ const VIEWS=['exam','gage-var','gage-att','admin','settings'];
 let kiosk=false;
 let adWeak=false;   /* 관리자 PIN이 규칙(영문 포함 6자 이상)에 안 맞으면 PIN을 바꿀 때까지 설정만 */
 function route(){if(!AUTH){VIEWS.forEach(x=>$('#v-'+x).hidden=true);return}
-  let v=location.hash.slice(1);if(!VIEWS.includes(v))v='exam';
+  let v=location.hash.slice(1),ros=false;
+  if(v==='roster'){if(AUTH.role==='admin'){v='settings';ros=true}else v='exam'}   /* 등록대장 바로가기 = 설정 화면의 등록 대장으로 이동 */
+  if(!VIEWS.includes(v))v='exam';
   if(AUTH.role==='admin'&&!adWeak&&!SERVER&&!FB&&!pwOk(String((S()||{}).pin||'')))adWeak=true;   /* 새로고침 후에도 유지 */
   if(AUTH.role==='admin'&&adWeak&&v!=='settings'){v='settings';history.replaceState(null,'','#settings');toast('관리자 PIN을 영문 포함 6자 이상으로 먼저 바꿔 주세요')}
   if(AUTH.role!=='admin'&&!['exam','settings'].includes(v)){v='exam';history.replaceState(null,'','#exam')}
   if(v!=='exam')$('#appTitle').textContent='검사원 자격인증 · 측정시스템분석';
   if(location.hash==='#exam'&&!sessionStorage.getItem('qe_nav')&&AUTH.role!=='admin')kiosk=true;if(AUTH.role==='admin')kiosk=false;   /* 관리자는 항상 위쪽 메뉴 표시 */
   document.body.classList.toggle('kiosk',kiosk&&v==='exam');
-  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===v));
-  if(v==='exam')examView();if(v==='gage-var')renderVar();if(v==='gage-att')renderAtt();if(v==='admin')adminView();if(v==='settings')renderSettings()}
+  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);$$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===(ros?'roster':v)));
+  if(v==='exam')examView();if(v==='gage-var')renderVar();if(v==='gage-att')renderAtt();if(v==='admin')adminView();if(v==='settings')renderSettings();
+  if(ros)setTimeout(()=>{const h=$('#acSec');if(h&&h.offsetParent){h.scrollIntoView({block:'start'});const q=$('#stAcQ');if(matchMedia('(pointer:fine)').matches)q.focus({preventScroll:true})}},60)}
 try{sessionStorage.getItem('x')}catch(e){}
 $('#tabs').addEventListener('click',()=>{try{sessionStorage.setItem('qe_nav','1')}catch(e){}kiosk=false});
 addEventListener('hashchange',route);
@@ -2434,7 +2440,7 @@ let lastAct=Date.now();['pointerdown','keydown','touchstart','wheel'].forEach(ev
 setInterval(()=>{const m=+ACFG.idleMin||0;if(AUTH&&m>0&&!RUN&&Date.now()-lastAct>m*60000){logout(true);toast(`${m}분 동안 사용하지 않아 로그아웃되었습니다`)}},15000);
 /* ---- 설정 탭 ---- */
 const ST_L={pending:'승인 대기',approved:'승인',rejected:'반려'};
-let acFilter='pending',ACS=[],CERTS=[];
+let acFilterSet=null,ACS=[],CERTS=[];   /* null = 자동: 승인 대기가 있으면 대기, 없으면 등록(승인) */
 const accOn=()=>!!AUTH&&AUTH.role==='admin'&&!LEGACY();
 async function loadAcc(){if(!accOn())return;try{[ACS,CERTS]=await Promise.all([ACC.accts(),ACC.certs()])}catch(e){console.error(e);toast('계정 정보를 불러오지 못했습니다: '+(e.code==='permission-denied'?'Firestore 보안 규칙(certs·accounts)을 배포하세요':e.message))}}
 function updBadge(){const go=()=>{const n=ACS.filter(a=>a.st==='pending').length,b=$('#stBadge');b.textContent=n;b.hidden=!n};if(accOn())loadAcc().then(go);else $('#stBadge').hidden=true}
@@ -2468,12 +2474,16 @@ const certJob=c=>c?(c.d||jobFromNo(c.no)):'';
 const certSt=no=>{const a=ACS.find(x=>x.no===no);return a?a.st:''};
 const reAll=async()=>{await loadAcc();renderAccts();renderCerts();renderReg()};
 const expired=a=>a.vu&&a.vu<today();
-function renderAccts(){const n=s=>ACS.filter(a=>a.st===s).length;
+function renderAccts(){const n=s=>ACS.filter(a=>a.st===s).length,acFilter=acFilterSet!=null?acFilterSet:n('pending')?'pending':'approved';
   $('#stAcFilter').innerHTML=[['approved',`등록(승인) ${n('approved')}`],['pending',`승인 대기 ${n('pending')}`],['rejected',`반려 ${n('rejected')}`],['',`전체 ${ACS.length}`]].map(([k,l])=>`<button type="button" data-f="${k}" aria-pressed="${acFilter===k}">${l}</button>`).join('');
-  const L=ACS.filter(a=>!acFilter||a.st===acFilter).sort((x,y)=>x.st===y.st?(x.no<y.no?-1:1):(x.st==='pending'?-1:1));
+  /* 검색: 띄어쓰기로 나눈 낱말이 모두 들어간 계정 (번호는 '-' 없이도 찾음). 검색 중에는 상태와 관계없이 전체에서 찾음 */
+  const q=($('#stAcQ').value||'').trim().toLowerCase(),qs=q.split(/\s+/).filter(Boolean),cmp=s=>s.replace(/[\s-]/g,'');
+  const hit=a=>{const t=[a.no,a.d,a.n,a.dept,a.pos,a.memo,TK(a.k||trackFromNo(a.no))?tLabel(a.k||trackFromNo(a.no)):''].join(' ').toLowerCase();return qs.every(w=>t.includes(w)||cmp(t).includes(cmp(w)))};
+  const L=ACS.filter(a=>qs.length?hit(a):!acFilter||a.st===acFilter).sort((x,y)=>x.st===y.st?(x.no<y.no?-1:1):(x.st==='pending'?-1:1));
   const B=(k,no,l,pri)=>`<button type="button" class="btn${pri?' pri':''}" data-${k}="${esc(no)}" style="min-height:34px">${l}</button>`;
   const kk=a=>a.k||trackFromNo(a.no);
-  $('#stAccts').innerHTML=`<thead><tr><th>자격인증번호</th><th>업무명</th><th>부서명</th><th>성명</th><th>직위</th><th>인정일</th><th>유효기간</th><th>입사일</th><th>비고</th><th>시험 구분</th><th>상태</th><th>관리</th></tr></thead><tbody>${L.map(a=>`<tr><td><b>${esc(a.no)}</b></td><td>${esc(a.d||'')}</td><td>${esc(a.dept||'')}</td><td>${esc(a.n)}</td><td>${esc(a.pos||'')}</td><td>${dDot(a.cd)}</td><td>${a.vu?(expired(a)?`<span class="exp">${dDot(a.vu)} 만료</span>`:dDot(a.vu)):''}</td><td>${dDot(a.hire)}</td><td>${esc(a.memo||'')}</td><td>${esc(TK(kk(a))?tLabel(kk(a)):'-')}</td><td><span class="pill ${a.st==='approved'?'p2':a.st==='pending'?'p1':'p3'}">${a.src==='join'&&a.st==='pending'?'가입 요청':ST_L[a.st]||a.st}</span>${a.st==='approved'&&a.mc?' <span class="pill p0">비밀번호 변경 전</span>':''}</td><td><div class="row" style="justify-content:center;gap:6px;flex-wrap:nowrap">${a.st==='pending'?B('ap',a.no,'승인',1)+B('rj',a.no,'반려'):''}${a.st==='rejected'?B('ap',a.no,'승인'):''}${B('ed',a.no,'수정')}${a.st==='approved'?B('rs',a.no,'비밀번호 초기화'):''}${B('dl',a.no,'삭제')}</div></td></tr>`).join('')||`<tr><td colspan="12" class="note">${acFilter==='pending'?'승인 대기 중인 요청이 없습니다':'해당하는 계정이 없습니다'}</td></tr>`}</tbody>`;
+  $('#stAccts').innerHTML=`<thead><tr><th>자격인증번호</th><th>업무명</th><th>부서명</th><th>성명</th><th>직위</th><th>인정일</th><th>유효기간</th><th>입사일</th><th>비고</th><th>시험 구분</th><th>상태</th><th>관리</th></tr></thead><tbody>${L.map(a=>`<tr><td><b>${esc(a.no)}</b></td><td>${esc(a.d||'')}</td><td>${esc(a.dept||'')}</td><td>${esc(a.n)}</td><td>${esc(a.pos||'')}</td><td>${dDot(a.cd)}</td><td>${a.vu?(expired(a)?`<span class="exp">${dDot(a.vu)} 만료</span>`:dDot(a.vu)):''}</td><td>${dDot(a.hire)}</td><td>${esc(a.memo||'')}</td><td>${esc(TK(kk(a))?tLabel(kk(a)):'-')}</td><td><span class="pill ${a.st==='approved'?'p2':a.st==='pending'?'p1':'p3'}">${a.src==='join'&&a.st==='pending'?'가입 요청':ST_L[a.st]||a.st}</span>${a.st==='approved'&&a.mc?' <span class="pill p0">비밀번호 변경 전</span>':''}</td><td><div class="row" style="justify-content:center;gap:6px;flex-wrap:nowrap">${a.st==='pending'?B('ap',a.no,'승인',1)+B('rj',a.no,'반려'):''}${a.st==='rejected'?B('ap',a.no,'승인'):''}${B('ed',a.no,'수정')}${a.st==='approved'?B('rs',a.no,'비밀번호 초기화'):''}${B('dl',a.no,'삭제')}</div></td></tr>`).join('')||`<tr><td colspan="12" class="note">${qs.length?`'${esc(q)}' 검색 결과가 없습니다`:acFilter==='pending'?'승인 대기 중인 요청이 없습니다':'해당하는 계정이 없습니다'}</td></tr>`}</tbody>`;
+  $('#stAcQn').textContent=qs.length?`검색 결과 ${L.length}명 (전체 상태에서 찾음)`:'';$('#stAcFilter').style.opacity=qs.length?.45:'';
   const b=$('#stBadge'),p=n('pending');b.textContent=p;b.hidden=!p}
 function renderReg(){const f=$('#stRegForm');if(f.dataset.edit)return;const v=f.d.value,kv=f.k.value;
   f.d.innerHTML=jobOpts(v,'선택하세요','ko');f.k.value=kv;moldVis(f);
@@ -2490,7 +2500,9 @@ function renderCerts(){const free=$('#stCfree').checked,L=CERTS.slice().sort((a,
   $('#stCcnt').textContent=`발급 ${CERTS.length} · 미사용 ${CERTS.filter(c=>!certSt(c.no)).length}`;
   $('#stCerts').innerHTML=`<thead><tr><th>자격인증번호</th><th>업무명</th><th>시험 구분</th><th>배포 대상 메모</th><th>발급일</th><th>상태</th><th>관리</th></tr></thead><tbody>${L.map(c=>{const s=certSt(c.no),k=certTrack(c);return`<tr><td><b>${esc(c.no)}</b></td><td>${esc(certJob(c)||'-')}</td><td>${esc(TK(k)?tLabel(k):'-')}</td><td style="text-align:left">${esc(c.memo||'')}</td><td>${c.at?dt(c.at):'-'}</td><td>${s?`<span class="pill ${s==='approved'?'p2':s==='pending'?'p1':'p3'}">${s==='approved'?'사용 중':ST_L[s]}</span>`:'<span class="pill p0">미사용</span>'}</td><td>${s?'':`<button type="button" class="btn" data-cd="${esc(c.no)}" style="min-height:34px">삭제</button>`}</td></tr>`}).join('')||'<tr><td colspan="7" class="note">발급된 번호가 없습니다</td></tr>'}</tbody>`}
 $('#stAcRef').onclick=()=>reAll().then(()=>toast('새로 불러왔습니다'));
-$('#stAcFilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;acFilter=b.dataset.f;renderAccts()});
+$('#stAcFilter').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;acFilterSet=b.dataset.f;$('#stAcQ').value='';renderAccts()});
+$('#stAcQ').addEventListener('input',()=>renderAccts());
+$('#stAcQ').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';renderAccts()}});
 $('#stCo').addEventListener('change',e=>{ACFG.co=e.target.value;ACFG.co=coCode();e.target.value=ACFG.co;saveAcfg();fmtEx();regPreview()});
 /* 순회검사·자주검사일 때만 소형/대형 선택 표시 */
 function moldVis(f){const pre=MOLD_JOBS[f.d.value]||'',old=moldOf(f.k.selectedOptions[0]&&f.k.selectedOptions[0].textContent);f.k.closest('label').hidden=!pre;
@@ -2886,7 +2898,7 @@ function clWrite(ops){const {F,db}=CL;for(let i=0;i<ops.length;i+=400){const b=F
 /* 다른 기기에서 바뀐 내용이 오면 지금 보고 있는 관리 화면을 새로 그림 (입력 중·시험 중에는 기다림) */
 let clVT=0;function clView(){clearTimeout(clVT);clVT=setTimeout(()=>{if(!AUTH)return;
   const a=document.activeElement;if(RUN||!$('#dlg').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/checkbox|radio|button/.test(a.type))){clView();return}
-  if(AUTH.role!=='admin')return;const v=location.hash.slice(1)||'exam';
+  if(AUTH.role!=='admin')return;const h=location.hash.slice(1)||'exam',v=h==='roster'?'settings':h;
   try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','gauge','edu','rr','cdoc'].includes(t.dataset.t))t.click()}if(v==='gage-var')gSel();
     if(v==='settings'){bkpInfo();if(accOn())reAll()}else updBadge()}catch(e){console.error(e)}},800)}
 function clStat(){return!CL.on?'클라우드 동기화: 연결 중…':CL.err?`클라우드 동기화: 오류 (${CL.err})`:CL.wait?'클라우드 동기화: 연결됨 — 다른 기기(PC)의 데이터를 기다리는 중':CL.inited?`클라우드 동기화: 연결됨 · 모든 기기와 실시간 공유${CL.at?' · 마지막 '+dt(CL.at):''}`:'클라우드 동기화: 불러오는 중…'}
@@ -2917,7 +2929,7 @@ async function clInit(){if(location.protocol==='file:'||window.__clOff)return;
       done()}
     else if(CL.wait&&snap.size){CL.wait=false;Object.keys(CL_SPEC).forEach(k=>hit.add(k))}
     let ch=false;hit.forEach(k=>{try{if(clSync(k))ch=true}catch(e){console.error(e)}});
-    if(ch)clView();else if(hit.size&&AUTH&&location.hash==='#settings')bkpInfo()},
+    if(ch)clView();else if(hit.size&&AUTH&&/^#(settings|roster)$/.test(location.hash))bkpInfo()},
   e=>{console.error(e);CL.err=e.code||e.message;done();if(e.code==='permission-denied')toast('클라우드 동기화 권한이 없습니다 — Firestore 보안 규칙을 게시하세요')})})}
 CL.ready=clInit().catch(e=>{console.error(e);CL.err=e.code||e.message;if(/admin-restricted|operation-not-allowed/.test(CL.err))toast('클라우드 동기화: Firebase 콘솔에서 익명 로그인을 사용 설정하세요')});
 }
