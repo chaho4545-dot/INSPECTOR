@@ -56,6 +56,11 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid var(--line);pad
 .tabs a{flex:none;color:#cfd7f0;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:500;min-height:44px}
 .tabs a[aria-current]{background:var(--bg);color:var(--ink)}
 body.kiosk .tabs,body.kiosk .top p{display:none}body.kiosk .top{padding-bottom:16px}
+/* 위쪽 메뉴 고정: 제목은 올라가고 메뉴 줄만 화면 위에 남음 (--topOff = 메뉴 위까지의 높이, JS가 계산) */
+.top{position:sticky;top:calc(-1 * var(--topOff,0px));z-index:30}
+.top.stuck{box-shadow:0 4px 14px rgba(5,10,30,.28)}
+body.kiosk .top{position:static}
+html{scroll-padding-top:var(--stickH,0px)}
 /* 휴대폰: 위쪽 메뉴를 한 화면에 모두 보이게 (넘치지 않도록 칸 나눔) */
 @media(max-width:700px){
   .top{padding-top:10px}.top h1{font-size:19px}.top p{display:none}
@@ -246,7 +251,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 
 <style>
 .exam{max-width:680px;margin:0 auto}
-.qbar{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.qbar{position:sticky;top:var(--stickH,0px);z-index:5;background:var(--bg);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:10px}
 .prog{flex:1;height:8px;background:var(--line);border-radius:99px;overflow:hidden}.prog i{display:block;height:100%;background:var(--band);transition:width .25s}
 .timer{font:700 20px "Red Hat Display";font-variant-numeric:tabular-nums}.timer.low{color:var(--bad)}
 .qcard h2{font-size:clamp(19px,2.6vw,24px);margin:8px 0 18px;line-height:1.4;white-space:pre-line}
@@ -821,6 +826,13 @@ function route(){if(!AUTH){VIEWS.forEach(x=>$('#v-'+x).hidden=true);return}
 try{sessionStorage.getItem('x')}catch(e){}
 $('#tabs').addEventListener('click',()=>{try{sessionStorage.setItem('qe_nav','1')}catch(e){}kiosk=false});
 addEventListener('hashchange',route);
+/* 위쪽 메뉴 고정 높이 계산 */
+{const hd=$('header.top'),tb=$('#tabs'),R=document.documentElement.style;
+  const fit=()=>{const k=document.body.classList.contains('kiosk')||!tb.offsetHeight,off=k?0:Math.max(0,Math.round(tb.getBoundingClientRect().top-hd.getBoundingClientRect().top));
+    R.setProperty('--topOff',off+'px');R.setProperty('--stickH',k?'0px':(hd.offsetHeight-off)+'px');stuck()};
+  const stuck=()=>hd.classList.toggle('stuck',!document.body.classList.contains('kiosk')&&scrollY>(parseFloat(R.getPropertyValue('--topOff'))||0));
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(hd);addEventListener('resize',fit);addEventListener('scroll',stuck,{passive:true});
+  new MutationObserver(fit).observe(document.body,{attributes:true,attributeFilter:['class']});fit()}
 
 /* ---------- 시험 ---------- */
 const LANGS=[['ko','한국어'],['en','English'],['vi','Tiếng Việt'],['si','සිංහල']];
