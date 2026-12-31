@@ -445,13 +445,11 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 .cert{font-size:14px}
 .testban{background:#fff3d6;color:#8a5200;border:1.5px solid #e0a83a;border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:12px}
 .tchk{display:flex!important;gap:10px;align-items:flex-start;padding:12px;border:1.5px dashed #e0a83a;border-radius:10px;background:#fffaf0;color:var(--ink)}.tchk input{width:22px;min-height:22px;flex:none;margin-top:2px}
-.edupop{position:relative;display:inline-block}
-.eduic{display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
-.eduic svg{width:19px;height:19px}.eduic.pri{background:var(--band);border-color:var(--band);color:#fff}.eduic:hover{border-color:var(--acc)}
-.edumenu{position:absolute;left:0;top:calc(100% + 6px);z-index:40;width:min(88vw,380px);background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px}
-.edumenu .ei{padding:10px;border-radius:9px;background:var(--soft);margin-bottom:8px}.edumenu .ei:last-of-type{margin-bottom:4px}
-.edumenu .ei b{display:block;font-size:14px}.edumenu .ei small{display:block;color:var(--sub,#667);font-size:12px;margin:2px 0 8px}
-.edumenu .ei .row{gap:6px}.edumenu .btn{min-height:34px;padding:0 12px;font-size:13px}.edumenu p{font-size:12px;margin:6px 2px 0}
+.educards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px;margin-top:10px}
+.educard{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column}
+.eduthumb{position:relative;display:block;border:0;padding:0;background:#fff;cursor:pointer;aspect-ratio:16/9}.eduthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.eduthumb span{position:absolute;inset:auto 10px 10px auto;background:rgba(13,18,32,.82);color:#fff;font-size:13px;font-weight:700;padding:6px 12px;border-radius:99px;opacity:0;transition:opacity .15s}.eduthumb:hover span,.eduthumb:focus span{opacity:1}
+.edubody{padding:12px 14px 14px;border-top:1px solid var(--line)}.edubody b{display:block;font-size:16px}.edubody small{display:block;color:#667;font-size:13px;margin:2px 0 10px}.edubody .row{gap:6px}.edubody .btn{min-height:38px;padding:0 12px;font-size:14px}
 .slv{position:fixed;inset:0;z-index:80;background:#0d1220;color:#fff;display:flex;flex-direction:column}
 .slvbar{display:flex;align-items:center;gap:6px;padding:8px 12px;background:#161d30;flex-wrap:wrap}.slvbar b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}.slvsp{flex:1}
 .slvbar button,.slvbar select{min-height:34px;padding:0 12px;border-radius:8px;border:1px solid #3a4566;background:#222b45;color:#fff;font-size:13px;font-weight:700;cursor:pointer;width:auto}
@@ -506,7 +504,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
     <p class="note">초기 PIN은 0000입니다. 로그인하면 영문 포함 6자 이상의 새 PIN으로 바꿔야 합니다.</p>
   </section>
   <section id="adBody" hidden>
-    <div class="row fb-only" style="justify-content:flex-end;margin-bottom:6px"><span class="note" id="fbWho" style="margin-right:8px"></span><button type="button" class="btn sm" id="fbOut">로그아웃</button></div><div class="subtabs" id="adTabs"><button data-t="mon" class="srv-only">진행 현황</button><button data-t="plan" class="srv-only">평가 계획</button><button data-t="roster" class="srv-only">대상자</button><button data-t="set" aria-pressed="true">시험 설정</button><button data-t="bank">문제은행</button><button data-t="res" class="off-only">응시 이력 · 리포트</button><button data-t="rr" class="off-only">R&amp;R 실기</button><button data-t="cert">자격 현황</button><button data-t="cdoc" class="off-only">자격인증서</button><button data-t="yplan">연간 계획서</button><button data-t="gauge">계측기 R&amp;R</button><button data-t="dep">배포</button></div>
+    <div class="row fb-only" style="justify-content:flex-end;margin-bottom:6px"><span class="note" id="fbWho" style="margin-right:8px"></span><button type="button" class="btn sm" id="fbOut">로그아웃</button></div><div class="subtabs" id="adTabs"><button data-t="mon" class="srv-only">진행 현황</button><button data-t="plan" class="srv-only">평가 계획</button><button data-t="roster" class="srv-only">대상자</button><button data-t="set" aria-pressed="true">시험 설정</button><button data-t="bank">문제은행</button><button data-t="edu">교육자료</button><button data-t="res" class="off-only">응시 이력 · 리포트</button><button data-t="rr" class="off-only">R&amp;R 실기</button><button data-t="cert">자격 현황</button><button data-t="cdoc" class="off-only">자격인증서</button><button data-t="yplan">연간 계획서</button><button data-t="gauge">계측기 R&amp;R</button><button data-t="dep">배포</button></div>
     <div class="panel" data-p="mon" hidden>
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px" id="mnTitle">진행 현황</h3><div class="row"><label style="width:auto"><input type="checkbox" id="mnTodo" style="width:auto;min-height:auto"> 미완료만</label><button class="btn" id="mnRef">새로고침</button><span class="note" id="mnTime"></span></div></div>
       <div class="stat" id="mnStat"></div>
@@ -560,12 +558,15 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
       <div class="scroll"><table class="stack" id="critTable"></table></div>
       <p class="note">필수 = 업무능력 평가시트(갑·을) 문항. 공정검사원은 해당 사출의 불량사진 문항을 우선 채웁니다. 나머지는 교육자료(OJT·SPC·Sprue)에서 무작위. 육안검사는 B·C 유형 기호 세기(1~3단계, 100점) + 색각판 4장(4단계). <b>GP12</b> 담당자는 최종검사원과 같은 시험을 봅니다. Gage R&amp;R은 전 검사원 계수형, 공정(순회)·수입검사원은 계량형도 진행합니다.</p>
     </div>
+    <div class="panel" data-p="edu" hidden>
+      <h3 style="font-size:20px">검사원 자격인증 통합 교육자료</h3>
+      <p class="note">필기시험 91문항 기준으로 파트별(품질 기본 · 제품 식별 · 제품 구조 · 도면 해독 · 사출 이론 · 불량 유형 · 불량 판정 · 직무 · SPC) 내용을 정리한 자료입니다. 2쪽 표에서 내 업무에 해당하는 파트를 확인하고, 마지막의 문항별 학습 페이지로 문항 번호에서 해당 쪽을 찾을 수 있습니다.</p>
+      <div class="educards" id="eduCards"></div>
+      <p class="note" style="margin-top:12px"><b>[화면에 띄우기]</b> 앱 화면에서 바로 교육 (← → 키·클릭·밀기로 넘김, [노트] 발표자 노트, [목록] 쪽 목록, [전체화면] 프로젝터용). 휴대폰·태블릿도 됩니다.<br><b>[PowerPoint로 열기]</b> 회사 PC의 PowerPoint로 바로 열어 F5로 발표합니다.</p>
+      <p class="note" style="color:var(--bad);font-weight:700">🔒 PPT 파일에는 사내 문서보안(DRM)이 걸려 있어 문서보안이 설치된 회사 PC에서만 열립니다. 휴대폰·외부 PC에서는 [화면에 띄우기]를 쓰세요. 문제은행을 고쳐도 이 자료에는 자동으로 반영되지 않습니다.</p>
+    </div>
     <div class="panel" data-p="bank" hidden>
-      <div class="row" style="justify-content:space-between"><div><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><h3 id="bkCount" style="font-size:20px"></h3>
-        <span class="edupop"><button type="button" class="eduic" id="eduDlBtn" title="교육자료 내려받기" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>내려받기</span></button>
-          <div class="edumenu" id="eduDlMenu" hidden></div></span>
-        <span class="edupop"><button type="button" class="eduic pri" id="eduOpBtn" title="교육자료 바로열기" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 7.5v5l4.2-2.5z" fill="currentColor"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>바로열기</span></button>
-          <div class="edumenu" id="eduOpMenu" hidden></div></span></div><label style="margin-top:6px;width:auto">보기 범위<select id="bkFilter"><option value="">전체 문항</option></select></label></div>
+      <div class="row" style="justify-content:space-between"><div><h3 id="bkCount" style="font-size:20px"></h3><label style="margin-top:6px;width:auto">보기 범위<select id="bkFilter"><option value="">전체 문항</option></select></label></div>
         <div class="row"><button class="btn pri" id="bkAdd">문항 추가</button><button class="btn" id="bkXl">엑셀로 내보내기</button><button class="btn" id="bkTpl">가져오기 양식</button></div></div>
       <form id="qEdit" class="f2" hidden style="margin:16px 0;padding:16px;border:1px dashed var(--line);border-radius:12px">
         <label>분류<input name="cat"></label>
@@ -2663,17 +2664,11 @@ document.addEventListener('focusout',()=>setTimeout(()=>$$('.pwtool .caps').forE
 const EDU=[{k:'inc-proc',f:'검사원_통합교육자료_수입순회용_SPC포함',t:'수입 · 순회검사원용',d:'SPC 포함 · 91문항 · 65쪽',n:65},
   {k:'full-self-final',f:'검사원_통합교육자료_전수자주최종용',t:'전수 · 자주 · 최종검사원용',d:'SPC 제외 · 75문항 · 52쪽',n:52}];
 const eduUrl=e=>`edu/${encodeURIComponent(e.f)}.pptx`;
-const EDU_DRM='<p class="note">🔒 PPT 파일에는 사내 문서보안(DRM)이 걸려 있어 문서보안이 설치된 회사 PC에서만 열립니다. 휴대폰·외부 PC에서는 [화면에 띄우기]를 쓰세요.</p>';
-$('#eduDlMenu').innerHTML=EDU.map(e=>`<div class="ei"><b>${esc(e.t)}</b><small>${esc(e.d)}</small><div class="row"><a class="btn pri" href="${eduUrl(e)}" download="${esc(e.f)}.pptx" style="display:inline-flex;align-items:center;text-decoration:none">PPT 내려받기</a></div></div>`).join('')+EDU_DRM;
-$('#eduOpMenu').innerHTML=EDU.map((e,i)=>`<div class="ei"><b>${esc(e.t)}</b><small>${esc(e.d)}</small><div class="row"><button type="button" class="btn pri" data-slv="${i}">화면에 띄우기</button><button type="button" class="btn" data-ppt="${i}" title="회사 PC의 PowerPoint로 바로 엽니다 (F5로 발표)">PowerPoint로 열기</button></div></div>`).join('')+EDU_DRM;
-function eduMenu(id,open){const m=$(id),b=$(id.replace('Menu','Btn'));m.hidden=!open;b.setAttribute('aria-expanded',open)}
-$('#eduDlBtn').onclick=e=>{e.stopPropagation();eduMenu('#eduOpMenu',false);eduMenu('#eduDlMenu',$('#eduDlMenu').hidden)};
-$('#eduOpBtn').onclick=e=>{e.stopPropagation();eduMenu('#eduDlMenu',false);eduMenu('#eduOpMenu',$('#eduOpMenu').hidden)};
-document.addEventListener('click',e=>{if(!e.target.closest('.edupop')){eduMenu('#eduDlMenu',false);eduMenu('#eduOpMenu',false)}});
-$('#eduDlMenu').addEventListener('click',e=>{if(e.target.closest('a'))setTimeout(()=>eduMenu('#eduDlMenu',false),50)});
-$('#eduOpMenu').addEventListener('click',e=>{const s=e.target.closest('[data-slv]'),p=e.target.closest('[data-ppt]');if(!s&&!p)return;eduMenu('#eduOpMenu',false);
+$('#eduCards').innerHTML=EDU.map((e,i)=>`<div class="educard"><button type="button" class="eduthumb" data-slv="${i}" title="화면에 띄우기"><img loading="lazy" src="edu/v/${e.k}/s01.jpg" alt="${esc(e.t)} 표지"><span>▶ 화면에 띄우기</span></button>
+  <div class="edubody"><b>${esc(e.t)}</b><small>${esc(e.d)}</small><div class="row"><button type="button" class="btn pri" data-slv="${i}">화면에 띄우기</button><button type="button" class="btn" data-ppt="${i}" title="회사 PC의 PowerPoint로 바로 엽니다 (F5로 발표)">PowerPoint로 열기</button><a class="btn" href="${eduUrl(e)}" download="${esc(e.f)}.pptx" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)">PPT 내려받기</a></div></div></div>`).join('');
+$('#eduCards').addEventListener('click',e=>{const s=e.target.closest('[data-slv]'),p=e.target.closest('[data-ppt]');if(!s&&!p)return;
   if(s)slvOpen(+s.dataset.slv);
-  else{const u=new URL(eduUrl(EDU[+p.dataset.ppt]),location.href).href;location.href='ms-powerpoint:ofv|u|'+u;toast('PowerPoint가 열리지 않으면 [내려받기]로 받아서 여세요 (회사 PC 전용)')}});
+  else{const u=new URL(eduUrl(EDU[+p.dataset.ppt]),location.href).href;location.href='ms-powerpoint:ofv|u|'+u;toast('PowerPoint가 열리지 않으면 [PPT 내려받기]로 받아서 여세요 (회사 PC 전용)')}});
 /* 웹 슬라이드 뷰어 */
 const SLV={i:0,p:0,e:null,notes:null};
 const slvSrc=(e,p)=>`edu/v/${e.k}/s${pad(p+1)}.jpg`;
