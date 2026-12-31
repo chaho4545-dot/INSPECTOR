@@ -400,6 +400,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
       <label style="width:auto;flex:1;min-width:min(100%,320px)">문제지 (품번 · 측정 항목)<select id="vPreset"></select></label>
     </div>
     <div id="vPv" style="margin-top:14px"></div>
+    <div class="row adm-only" id="vGaugeRow" style="margin-top:12px;align-items:flex-end;gap:10px"><label style="width:auto;flex:1;min-width:min(100%,320px)">계측기 R&amp;R 대상 계측기 (관리번호) — 고르면 측정기 정보가 채워집니다<select id="vGauge"></select></label></div>
   </div>
   <div class="two">
     <div class="panel">
@@ -444,6 +445,10 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 .cert{font-size:14px}
 .testban{background:#fff3d6;color:#8a5200;border:1.5px solid #e0a83a;border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:12px}
 .tchk{display:flex!important;gap:10px;align-items:flex-start;padding:12px;border:1.5px dashed #e0a83a;border-radius:10px;background:#fffaf0;color:var(--ink)}.tchk input{width:22px;min-height:22px;flex:none;margin-top:2px}
+.pwtool{display:flex;gap:8px;align-items:center;flex-wrap:wrap;flex-basis:100%;margin-top:5px}
+.pweye{min-height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
+.pweye[aria-pressed=true]{background:var(--band);color:#fff;border-color:var(--band)}
+.pwtool .caps{font-size:12px;font-weight:700;color:var(--bad)}.pwtool .pwcase{font-size:12px}
 .pastebox{position:fixed;left:50%;top:22vh;transform:translateX(-50%);z-index:60;width:min(92vw,380px);background:var(--panel);color:var(--ink);border:2px solid var(--acc);border-radius:14px;padding:16px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 #cdPasteArea{min-height:110px;border:2px dashed var(--line);border-radius:10px;padding:10px;background:var(--soft);outline:none;overflow:hidden}#cdPasteArea:focus{border-color:var(--acc)}#cdPasteArea:empty::before{content:'여기에 붙여넣기';color:var(--mut);font-size:14px}
 details.bulk{margin-top:14px;border:2px solid var(--acc);border-radius:10px;background:var(--hl);padding:0 14px}details.bulk>summary{cursor:pointer;padding:12px 0;font-size:16px;list-style-position:inside}details.bulk[open]{padding-bottom:12px}details.bulk[open]>summary{border-bottom:1px solid var(--line);margin-bottom:6px}
@@ -482,7 +487,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
     <p class="note">초기 PIN은 0000입니다. 로그인하면 영문 포함 6자 이상의 새 PIN으로 바꿔야 합니다.</p>
   </section>
   <section id="adBody" hidden>
-    <div class="row fb-only" style="justify-content:flex-end;margin-bottom:6px"><span class="note" id="fbWho" style="margin-right:8px"></span><button type="button" class="btn sm" id="fbOut">로그아웃</button></div><div class="subtabs" id="adTabs"><button data-t="mon" class="srv-only">진행 현황</button><button data-t="plan" class="srv-only">평가 계획</button><button data-t="roster" class="srv-only">대상자</button><button data-t="set" aria-pressed="true">시험 설정</button><button data-t="bank">문제은행</button><button data-t="res" class="off-only">응시 이력 · 리포트</button><button data-t="rr" class="off-only">R&amp;R 실기</button><button data-t="cert">자격 현황</button><button data-t="cdoc" class="off-only">자격인증서</button><button data-t="yplan">연간 계획서</button><button data-t="dep">배포</button></div>
+    <div class="row fb-only" style="justify-content:flex-end;margin-bottom:6px"><span class="note" id="fbWho" style="margin-right:8px"></span><button type="button" class="btn sm" id="fbOut">로그아웃</button></div><div class="subtabs" id="adTabs"><button data-t="mon" class="srv-only">진행 현황</button><button data-t="plan" class="srv-only">평가 계획</button><button data-t="roster" class="srv-only">대상자</button><button data-t="set" aria-pressed="true">시험 설정</button><button data-t="bank">문제은행</button><button data-t="res" class="off-only">응시 이력 · 리포트</button><button data-t="rr" class="off-only">R&amp;R 실기</button><button data-t="cert">자격 현황</button><button data-t="cdoc" class="off-only">자격인증서</button><button data-t="yplan">연간 계획서</button><button data-t="gauge">계측기 R&amp;R</button><button data-t="dep">배포</button></div>
     <div class="panel" data-p="mon" hidden>
       <div class="row" style="justify-content:space-between"><h3 style="font-size:20px" id="mnTitle">진행 현황</h3><div class="row"><label style="width:auto"><input type="checkbox" id="mnTodo" style="width:auto;min-height:auto"> 미완료만</label><button class="btn" id="mnRef">새로고침</button><span class="note" id="mnTime"></span></div></div>
       <div class="stat" id="mnStat"></div>
@@ -623,6 +628,18 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
       <p class="note">계획 ○ · 실적 ●. 업무 능력평가·육안검사는 응시 결과, Gage R&amp;R은 [자격 현황에 저장]한 R&amp;R 결과로 실적(<b class="au">●</b>)이 자동 표시됩니다(칸에 마우스를 올리면 대상자 이름). 품질교육처럼 자동으로 알 수 없는 실적은 실적 칸을 눌러 직접 표시하세요. [계획 편집]을 켜면 계획 칸을 눌러 ○를 넣고 빼고, 평가기관·시간을 고칠 수 있습니다.</p>
       <div class="scroll"><table class="yp" id="ypTable"></table></div>
       <label style="margin-top:12px">비고<textarea id="ypNote" rows="2"></textarea></label>
+    </div>
+    <div class="panel" data-p="gauge" hidden>
+      <div class="row" style="justify-content:space-between"><h3 style="font-size:20px" id="gpTitle">계측기 GAGE R&amp;R 년간 계획</h3><div class="row"><label style="width:auto">연도 <select id="gpYear" style="width:auto"></select></label><button class="btn" id="gpEdit">계획 편집</button><button class="btn" id="gpCopy">작년 계획 가져오기</button><button class="btn" id="gpAdd">계측기 추가</button><button class="btn pri" id="gpXl">계획서 엑셀</button></div></div>
+      <p class="note">계획 ○ · 실적 ●. [R&amp;R 실시]를 누르면 Gage R&amp;R 계량형 화면이 이 계측기로 채워지고, 결과를 [계측기 R&amp;R 결과 저장]하면 그 달 실적(<b class="au">●</b>)과 비고(%GRR·판정)가 자동 표시됩니다. 자동으로 알 수 없는 실적은 실적 칸을 눌러 직접 표시하세요. [계획 편집]을 켜면 계획 칸을 눌러 ○를 넣고 빼고, 계측기 정보를 고치거나 삭제할 수 있습니다.</p>
+      <div class="scroll"><table class="yp" id="gpTable"></table></div>
+      <div class="two" style="margin-top:12px;gap:12px">
+        <div style="background:var(--hl);padding:10px 14px;border-radius:10px;font-size:13px"><b>■ GAGE R&amp;R 대상 선정 기준</b><br>1. 제품 합/부 판정에 사용<br>2. 출하 검사 사용<br>3. 공정 승인 사용<br>4. 고객 요구 특성 측정<br>5. 작업자 영향 존재</div>
+        <div style="background:var(--hl);padding:10px 14px;border-radius:10px;font-size:13px"><b>■ 제외 대상</b><br>1. 설비 점검용<br>2. 단순 셋팅용<br>3. 참고 측정용<br>4. 환경 모니터링용<br>5. 유지보수용</div>
+      </div>
+      <p class="note" style="margin-top:8px"><b>NOTE.</b> 계측기 GAUGE R&amp;R 주기 : 1회/1년 (측정자에 의한 편차 발생 계측기 기준으로 시행할 것)</p>
+      <h3 style="font-size:17px;margin-top:16px">계측기 R&amp;R 실시 결과</h3>
+      <div class="scroll"><table id="gpRes"></table></div>
     </div>
     <div class="panel" data-p="dep" hidden>
       <h3 style="font-size:20px">응시자에게 배포하기</h3>
@@ -979,7 +996,7 @@ function renderPreset(){const inst=V.info.inst||'vernier',pr=PRESETS.find(p=>p.i
 const fetchBin=async name=>{const r=await fetch('forms/'+name.replace(/\.xlsx$/,'.b64.txt'));if(!r.ok)throw new Error(name);const s=(await r.text()).trim(),b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 async function dlForm(pr){let u;try{u=await fetchBin(pr.form)}catch(e){toast('이 화면에서는 문제지 원본을 불러올 수 없습니다');return}await saveFile(pr.fn,new Blob([u]))}
 $('#vInst').addEventListener('click',e=>{const b=e.target.closest('[data-inst]');if(!b)return;V.info.inst=b.dataset.inst;if(PRESETS.find(p=>p.id===V.info.preset)?.inst!==V.info.inst)V.info.preset='';saveV();renderPreset()});
-$('#vPreset').addEventListener('change',e=>{const pr=PRESETS.find(p=>p.id===e.target.value);V.info.preset=pr?pr.id:'';if(pr){PK.forEach(k=>V.info[k]=pr[k]);V.info.inst=pr.inst;V.k=3;V.r=3;V.n=10;V.basis='tv';if(!V.info.dept)V.info.dept='품질팀'}saveV();renderVar()});
+$('#vPreset').addEventListener('change',e=>{const pr=PRESETS.find(p=>p.id===e.target.value);V.info.preset=pr?pr.id:'';if(pr){PK.forEach(k=>V.info[k]=pr[k]);gApply();V.info.inst=pr.inst;V.k=3;V.r=3;V.n=10;V.basis='tv';if(!V.info.dept)V.info.dept='품질팀'}saveV();renderVar()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-zoom]');if(a){e.preventDefault();$('#lbImg').src=a.getAttribute('href');$('#lb').hidden=false}});
 async function xlVarForm(o,VX=V){const V=VX;let X;try{X=await loadXL()}catch(e){toast(e.message);return}
   let buf;try{buf=(await fetchBin('grr_var_template.xlsx')).buffer}catch(e){toast('사내 양식을 불러올 수 없어 분석 보고서로 저장합니다');return xlVar(o)}
@@ -1023,7 +1040,7 @@ function calcVar(X=V){const V=X;const {k,r,n}=V,num=(a,t,p)=>{const s=String(V.d
   const pt=x=>o.TV>0?100*x/o.TV:NaN,pl=x=>100*x/(o.tol/6);o.rows=[['반복성 (EV)','EV'],['재현성 (AV)','AV'],['Gage R&R (GRR)','GRR'],['부품변동 (PV)','PV'],['총변동 (TV)','TV']].map(([l,key])=>({l,key,v:o[key],tv:pt(o[key]),tl:key==='PV'||key==='TV'?NaN:pl(o[key])}));
   o.basis=V.basis==='tv'||!Number.isFinite(o.tol)?'tv':'tol';o.g=o.basis==='tol'?pl(o.GRR):pt(o.GRR);o.lv=o.g<10?0:o.g<=30?1:2;return o}
 const LV=['적합','조건부 적합','부적합'];
-function renderVar(){renderPreset();
+function renderVar(){renderPreset();gSel();
   $('#vInfo').innerHTML=fsel('track','평가 대상 검사원 (계량형: 수입·공정)',VAR_TR,V.info.track)+VINFO.filter(([k])=>!(k==='nC'&&V.k<3)).map(([k,l])=>`<label>${l}<input data-f="${k}" value="${esc(V.info[k]||'')}" ${k==='date'?'type="date"':''} ${['lsl','usl','res'].includes(k)?'inputmode="decimal"':''}></label>`).join('');
   $('#vK').value=V.k;$('#vR').value=V.r;$('#vN').innerHTML=range(9).map(i=>`<option ${i+2===V.n?'selected':''}>${i+2}</option>`).join('');$('#vBasis').value=V.basis||'tol';$('#vSample').hidden=!V.sample;
   const {k,r,n}=V,nm=a=>V.info['n'+'ABC'[a]]||'ABC'[a];
@@ -1047,8 +1064,9 @@ function recalcVar(){const o=calcVar(),{k,r,n}=V,set=(id,x)=>{const e=document.g
     <p class="note">R̿ ${fmt(o.Rbb)} · X̄diff ${fmt(o.Xdiff)} · Rp ${fmt(o.Rp)} · UCL<sub>R</sub> ${fmt(o.Uv??o.UCL)} · 공차 ${Number.isFinite(o.tol)?fmt(o.tol):'미입력'}<br>
     ${out.length?`<b style="color:var(--bad)">범위가 UCL을 넘은 칸: ${out.join(', ')}</b> — 측정 오류 여부를 확인하고 재측정하세요.`:'모든 범위가 관리한계(UCL<sub>R</sub>) 안에 있습니다.'}</p>
     <p class="note">판정 기준(AIAG MSA 4판): %GRR 10% 미만 적합 · 10~30% 조건부 적합(용도·비용 고려 고객 승인) · 30% 초과 부적합, ndc ≥ 5.</p>
-    <div class="row" style="margin-top:6px"><button class="btn pri" id="vXlF" style="flex:1" ${V.k===3&&V.r===3&&V.n===10?'':'disabled title="평가자 3명 × 3회 × 시료 10개일 때 사용"'}>CHECK SHEET (사내 양식)</button><button class="btn" id="vXl" style="flex:1">분석 보고서</button><button class="btn" id="vSave" style="flex:1">자격 현황에 저장</button></div></div>`;
-  $('#vXl').onclick=()=>xlVar(o);$('#vXlF').onclick=()=>xlVarForm(o);$('#vSave').onclick=()=>saveHist('var',o)}
+    <div class="row" style="margin-top:6px"><button class="btn pri" id="vXlF" style="flex:1" ${V.k===3&&V.r===3&&V.n===10?'':'disabled title="평가자 3명 × 3회 × 시료 10개일 때 사용"'}>CHECK SHEET (사내 양식)</button><button class="btn" id="vXl" style="flex:1">분석 보고서</button><button class="btn" id="vSave" style="flex:1">자격 현황에 저장</button></div>
+    <div class="row" style="margin-top:6px"><button class="btn${V.info.gid?' pri':''}" id="vGSave" style="flex:1">계측기 R&amp;R 결과 저장${V.info.gid&&GAU[V.info.gid]?` (${esc(GAU[V.info.gid].no)})`:''}</button></div></div>`;
+  $('#vXl').onclick=()=>xlVar(o);$('#vXlF').onclick=()=>xlVarForm(o);$('#vSave').onclick=()=>saveHist('var',o);$('#vGSave').onclick=()=>gSaveRR(o)}
 $('#vInfo').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;V.info[f]=e.target.value;saveV();if(['lsl','usl'].includes(f))recalcVar();if(/^n[ABC]$/.test(f)){const a='ABC'.indexOf(f[1]);const c=$$('#vGrid td.ap')[a];if(c)c.querySelector('span').textContent=e.target.value||f[1]}});
 $('#vGrid').addEventListener('input',e=>{const d=e.target.dataset;if(d.a==null)return;V.d[d.a][d.t][d.p]=e.target.value;V.sample=false;$('#vSample').hidden=true;saveV();recalcVar()});
 $('#vGrid').addEventListener('paste',e=>{const d=e.target.dataset;if(d.a==null)return;const txt=e.clipboardData.getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
@@ -1153,7 +1171,7 @@ async function adminLogin(email,pw){
   if(SERVER){ADMIN_PIN=pw;try{await api('api/admin/check');authed=true;try{sessionStorage.setItem('qe_adpin',ADMIN_PIN)}catch(x){}return true}catch(er){ADMIN_PIN='';toast(er.status===401?'PIN이 맞지 않습니다':'서버 연결 실패');return false}}
   if(pw===String(S().pin)){authed=true;try{sessionStorage.setItem('qe_ad','1')}catch(e){}return true}toast('PIN이 맞지 않습니다');return false}
 $('#pinForm').addEventListener('submit',async e=>{e.preventDefault();if(await adminLogin($('#adEmail').value.trim(),$('#pinIn').value)){$('#pinIn').value='';adminView()}});
-$('#adTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#adTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#adBody [data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);clearInterval(monTimer);if(b.dataset.t==='yplan')renderYplan();if(b.dataset.t==='rr'&&!SERVER){RRS=LS.get('qe_rrsub',[]);rrAdmin()}if(b.dataset.t==='cdoc'&&!SERVER)renderCdoc();if(SERVER){if(b.dataset.t==='mon'){renderMon(true);monTimer=setInterval(()=>{if(!document.hidden&&!$('[data-p=mon]').hidden)renderMon(true)},15000)}if(b.dataset.t==='plan')renderPlan();if(b.dataset.t==='roster')renderRoster();if(b.dataset.t==='cert'){srvLoad().then(renderCertSrv)}return}if(b.dataset.t==='cert'){HIST=LS.get('grr_hist',[]);renderCert()}});
+$('#adTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#adTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#adBody [data-p]').forEach(p=>p.hidden=p.dataset.p!==b.dataset.t);clearInterval(monTimer);if(b.dataset.t==='yplan')renderYplan();if(b.dataset.t==='gauge')renderGauge();if(b.dataset.t==='rr'&&!SERVER){RRS=LS.get('qe_rrsub',[]);rrAdmin()}if(b.dataset.t==='cdoc'&&!SERVER)renderCdoc();if(SERVER){if(b.dataset.t==='mon'){renderMon(true);monTimer=setInterval(()=>{if(!document.hidden&&!$('[data-p=mon]').hidden)renderMon(true)},15000)}if(b.dataset.t==='plan')renderPlan();if(b.dataset.t==='roster')renderRoster();if(b.dataset.t==='cert'){srvLoad().then(renderCertSrv)}return}if(b.dataset.t==='cert'){HIST=LS.get('grr_hist',[]);renderCert()}});
 function fillSet(){const f=$('#setForm'),s=S();for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')el.checked=!!s[el.name];else el.value=s[el.name]??''}}
 $('#setForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,s=S();for(const el of f.elements){if(!el.name)continue;s[el.name]=el.type==='checkbox'?el.checked:(el.type==='number'?+el.value:el.value.trim())}if(!s.pin)s.pin='0000';saveBank();renderCrit();toast(SERVER?'설정을 서버에 저장했습니다':'설정을 저장했습니다 (이 기기)')});
 function renderCrit(){$('#critTable').innerHTML=`<thead><tr><th>검사원 구분</th><th>사출</th><th>필기 (필수+우선+랜덤)</th><th>육안검사·색각</th><th>계수형 R&amp;R</th><th>계량형 R&amp;R</th></tr></thead><tbody>${TRACKS.map(t=>{const p=planOf(t.k);return`<tr><td style="text-align:left">${t.r}</td><td>${t.m||'-'}</td><td>${p.total}문항 (${p.core}+${p.pri}+${p.pool-p.pri})</td><td class="pass">✓</td><td class="pass">✓</td><td class="${needVar(t.k)?'pass':'note'}">${needVar(t.k)?'✓':'해당 없음'}</td></tr>`}).join('')}</tbody>`}
@@ -1454,6 +1472,89 @@ $('#ypXl').onclick=async()=>{const y=+$('#ypYear').value,P=ypOf(y);await (accOn(
   put(ws,row,1,'비\n고',{b:true});mput(ws,row,2,cols,P.note||'',{h:'left'});ws.getRow(row).height=40;
   ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
   await xlSave(wb,`${y}년_검사원_인증_교육및평가_계획서.xlsx`)};
+/* 계측기 Gage R&R: 계측기 목록 · 연간 계획(○)/실적(●) · R&R 결과 연계 (qe_gauges 계측기별 / qe_gaugerr 결과) */
+const GAUGE_SEED=[['MR-품질-06','3차원 측정기(접촉식 좌표)(1)','800*200*700mm','D09020833',2,3],['MR-품질-10','D/CALIPERS(내/외측 캘리퍼)','0 ~ 300mm','1139038',6,6],['MR-품질-11','측정 현미경','200 X 170 mm','100070706',5,5],
+  ['MR-품질-17','D/CALIPERS(내/외측 캘리퍼)','0 ~ 600mm','0049526',6,6],['MR-품질-26','3차원 측정기(접촉식 좌표)(2)','700*100*600mm','D18062302',3,3],['MR-품질-27','비접촉 3차원 측정기','600*800*250mm','D17102184',4,4],
+  ['MR-품질-33','D/CALIPERS','0 ~ 200mm','A18169982',7,7],['MR-품질-34','D/CALIPERS','0 ~ 200mm','A19099558',7,7],['MR-품질-59','D/CALIPERS','0 ~ 200mm','B22268635',8,8],['MR-품질-60','D/CALIPERS','0 ~ 200mm','B22268914',9,9],
+  ['MR-품질-61','D/CALIPERS','0 ~ 200mm','B22268881',9,9],['MR-품질-64','D/CALIPERS','0 ~ 300mm','0054220',10,10],['MR-품질-79','D/CALIPERS','0 ~ 200mm','B22268815',10,10],['MR-품질-114','접촉식 3차원 측정기(PIONEER+)','800*1200*600','14715007CA',11,11]];
+let GAU=LS.get('qe_gauges',{}),GRRS=LS.get('qe_gaugerr',[]),gpEditOn=false;
+const saveGAU=()=>LS.set('qe_gauges',GAU),saveGRRS=()=>LS.set('qe_gaugerr',GRRS);
+const gList=()=>Object.values(GAU).filter(g=>g&&typeof g==='object'&&g.id).sort((a,b)=>(a.ord||0)-(b.ord||0)||String(a.no).localeCompare(String(b.no),'ko',{numeric:true}));
+function gSeed(){if(GAU._v)return;if(gList().length){GAU._v=1;saveGAU();return}
+  /* 다른 기기에서 지운 계측기가 되살아나지 않도록 클라우드를 받아 본 뒤에만 기본 14종을 넣음 */
+  if(!(location.protocol==='file:'||window.__clOff||!navigator.onLine||CL.inited||CL.err))return;
+  GAUGE_SEED.forEach(([no,name,spec,sn,p,a],i)=>{const id='g'+no.replace(/\D/g,'');GAU[id]={id,no,name,spec,sn,memo:'',ord:i+1,plan:{2026:[p]},act:{2026:[a]}}});GAU._v=1;saveGAU()}
+const gYm=d=>{const m=String(d||'').match(/^(\d{4})-(\d{2})/);return m?[+m[1],+m[2]]:[0,0]};
+const gAuto=y=>{const A={};GRRS.forEach(r=>{const [ry,rm]=gYm(r.date);if(ry!==y)return;(A[r.gid+'|'+rm]=A[r.gid+'|'+rm]||[]).push(r)});return A};
+const gLast=(gid,y)=>GRRS.filter(r=>r.gid===gid&&(!y||gYm(r.date)[0]===y)).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id)[0];
+const gNdc=r=>r.ndc==null?'∞':r.ndc;
+const gVerdict=r=>`%GRR ${(+r.g).toFixed(1)}% ${LV[r.lv]}${r.ndc!=null&&r.ndc<5?' (ndc<5)':''}`;
+const gHas=(g,f,y,m)=>((g[f]||{})[y]||[]).includes(m);
+function gTog(g,f,y,m){g[f]=g[f]||{};const a=g[f][y]=(g[f][y]||[]).slice();const i=a.indexOf(m);if(i<0)a.push(m);else a.splice(i,1);a.sort((x,z)=>x-z)}
+function renderGauge(){gSeed();const sel=$('#gpYear'),now=new Date(),cy=now.getFullYear(),L=gList();
+  const ys=new Set([cy-1,cy,cy+1]);L.forEach(g=>Object.keys(g.plan||{}).forEach(y=>{if(((g.plan||{})[y]||[]).length)ys.add(+y)}));
+  let def=now.getMonth()===11?cy+1:cy;if(!L.some(g=>((g.plan||{})[def]||[]).length))def=cy;
+  const cur=+sel.value||def;sel.innerHTML=[...ys].sort().map(y=>`<option${y===cur?' selected':''}>${y}</option>`).join('');
+  const y=+sel.value,A=gAuto(y);
+  $('#gpTitle').textContent=`${y}년 계측기 GAGE R&R 년간 계획`;$('#gpEdit').textContent=gpEditOn?'편집 끝내기':'계획 편집';$('#gpEdit').classList.toggle('pri',gpEditOn);
+  const inp=(g,f,w)=>gpEditOn?`<input data-gf="${f}" data-g="${g.id}" value="${esc(g[f]||'')}" style="width:${w}px">`:esc(g[f]||'');
+  $('#gpTable').innerHTML=`<thead><tr><th rowspan="2">No.</th><th rowspan="2">관리번호</th><th rowspan="2">계측기명</th><th rowspan="2">규격</th><th rowspan="2">Serial No.</th>${range(12).map(i=>`<th colspan="2">${i+1}월</th>`).join('')}<th rowspan="2">비고</th><th rowspan="2">실시</th></tr><tr>${range(12).map(()=>'<th>계획</th><th>실적</th>').join('')}</tr></thead><tbody>${
+    L.length?L.map((g,i)=>{const last=gLast(g.id,y);
+      return`<tr><td>${i+1}</td><td style="white-space:nowrap">${inp(g,'no',96)}</td><td style="text-align:left">${inp(g,'name',170)}</td><td style="white-space:nowrap">${inp(g,'spec',100)}</td><td>${inp(g,'sn',96)}</td>
+      ${range(12).map(m0=>{const m=m0+1,au=A[g.id+'|'+m],man=gHas(g,'act',y,m),tip=au?au.map(r=>`${r.date} ${gVerdict(r)}`).join('\n'):man?'직접 표시한 실적 (눌러서 지우기)':'눌러서 실적 표시';
+        return`<td class="c${gpEditOn?' ed':''}" data-gp="${g.id}|${m}">${gHas(g,'plan',y,m)?'○':''}</td><td class="c ac" data-ga="${g.id}|${m}" title="${esc(tip)}">${au||man?`<b class="${au?'au':''}">●</b>`:''}</td>`}).join('')}
+      <td style="font-size:12px;min-width:110px">${last?`<b style="color:${['var(--ok)','#a86400','var(--bad)'][last.lv]}">${esc(gVerdict(last))}</b>`:''}${gpEditOn?`<input data-gf="memo" data-g="${g.id}" value="${esc(g.memo||'')}" placeholder="비고" style="width:110px">`:g.memo?`<div>${esc(g.memo)}</div>`:''}</td>
+      <td style="white-space:nowrap">${gpEditOn?`<button class="btn sm" data-gdel="${g.id}">삭제</button>`:`<button class="btn sm pri" data-grun="${g.id}">R&amp;R 실시</button>`}</td></tr>`}).join('')
+    :`<tr><td colspan="31" class="note" style="padding:14px">${GAU._v?'등록된 계측기가 없습니다. [계측기 추가]로 등록하세요.':'클라우드에서 계측기 목록을 불러오는 중입니다… 잠시 뒤 탭을 다시 눌러 주세요.'}</td></tr>`}</tbody>`;
+  const R=GRRS.filter(r=>gYm(r.date)[0]===y).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
+  $('#gpRes').innerHTML=`<thead><tr><th>일자</th><th>관리번호</th><th>계측기명</th><th>품번 · 측정 항목</th><th>평가자</th><th>%GRR</th><th>ndc</th><th>판정</th><th></th></tr></thead><tbody>${R.length?R.map(r=>{const g=GAU[r.gid]||{};
+    return`<tr><td>${esc(r.date)}</td><td>${esc(g.no||r.no||'')}</td><td>${esc(g.name||r.name||'')}</td><td>${esc([r.part,r.char].filter(Boolean).join(' · '))}</td><td>${esc((r.people||[]).join(', '))}</td><td>${(+r.g).toFixed(1)}%${r.basis==='tol'?' (공차)':''}</td><td>${gNdc(r)}</td><td><b style="color:${['var(--ok)','#a86400','var(--bad)'][r.lv]}">${LV[r.lv]}</b></td><td><button class="btn sm" data-grdel="${r.id}">삭제</button></td></tr>`}).join('')
+    :`<tr><td colspan="9" class="note" style="padding:12px">${y}년에 저장된 계측기 R&amp;R 결과가 없습니다.</td></tr>`}</tbody>`}
+$('#gpYear').onchange=renderGauge;
+$('#gpEdit').onclick=()=>{gpEditOn=!gpEditOn;renderGauge()};
+$('#gpTable').addEventListener('click',async e=>{const y=+$('#gpYear').value,t=e.target;
+  const pl=t.closest('[data-gp]'),ac=t.closest('[data-ga]'),run=t.closest('[data-grun]'),del=t.closest('[data-gdel]');
+  if(pl&&gpEditOn){const [id,m]=pl.dataset.gp.split('|');gTog(GAU[id],'plan',y,+m);saveGAU();renderGauge()}
+  else if(ac){const [id,m]=ac.dataset.ga.split('|');if(ac.querySelector('.au')){toast('저장한 계측기 R&R 결과로 자동 표시된 실적입니다');return}gTog(GAU[id],'act',y,+m);saveGAU();renderGauge()}
+  else if(run)gRun(run.dataset.grun);
+  else if(del){const g=GAU[del.dataset.gdel];if(!g||!await ask(`${g.no} ${g.name}을(를) 계측기 목록에서 삭제할까요?\n이 계측기의 계획·실적도 함께 지워집니다. (저장된 R&R 결과는 남습니다)`,'삭제'))return;delete GAU[g.id];saveGAU();renderGauge()}});
+$('#gpTable').addEventListener('change',e=>{const f=e.target.dataset.gf;if(!f)return;const g=GAU[e.target.dataset.g];if(!g)return;g[f]=e.target.value.trim();saveGAU()});
+$('#gpRes').addEventListener('click',async e=>{const b=e.target.closest('[data-grdel]');if(!b)return;if(!await ask('이 계측기 R&R 결과를 삭제할까요?','삭제'))return;GRRS=GRRS.filter(r=>String(r.id)!==b.dataset.grdel);saveGRRS();renderGauge()});
+$('#gpAdd').onclick=()=>{gSeed();const id='g'+Date.now().toString(36),ord=Math.max(0,...gList().map(g=>g.ord||0))+1;GAU[id]={id,no:'',name:'',spec:'',sn:'',memo:'',ord,plan:{},act:{}};GAU._v=1;saveGAU();gpEditOn=true;renderGauge();
+  const f=$(`#gpTable [data-g="${id}"][data-gf="no"]`);if(f){f.focus();f.scrollIntoView({block:'center'})}toast('새 계측기 줄에 관리번호·계측기명·규격·Serial No.를 입력하세요')};
+$('#gpCopy').onclick=async()=>{const y=+$('#gpYear').value,L=gList(),has=L.some(g=>((g.plan||{})[y]||[]).length);
+  if(!L.some(g=>((g.plan||{})[y-1]||[]).length)){toast(`${y-1}년 계획이 없습니다`);return}
+  if(!await ask(`${y-1}년 계획(○)을 ${y}년으로 가져올까요?${has?`\n${y}년에 이미 넣은 계획은 ${y-1}년 계획으로 바뀝니다.`:''}`,'가져오기'))return;
+  L.forEach(g=>{g.plan=g.plan||{};g.plan[y]=((g.plan[y-1])||[]).slice()});saveGAU();renderGauge();toast(`${y}년 계획을 만들었습니다`)};
+/* Gage R&R 계량형 화면과 연계 */
+function gApply(){const g=GAU[V.info.gid];if(!g)return;V.info.gauge=g.name;V.info.gno=g.no;V.info.serial=g.sn;if(!V.info.dept)V.info.dept='품질팀'}
+function gRun(id){if(!GAU[id])return;V.info.gid=id;gApply();saveV();toast(`${GAU[id].no} ${GAU[id].name} — 측정 데이터를 입력한 뒤 [계측기 R&R 결과 저장]을 누르세요`);location.hash='#gage-var'}
+function gSel(){const s=$('#vGauge');if(!s)return;gSeed();const L=gList();
+  s.innerHTML='<option value="">선택 안 함 (검사원 자격 평가용 R&R)</option>'+L.map(g=>`<option value="${g.id}" ${g.id===V.info.gid?'selected':''}>${esc(g.no)} · ${esc(g.name)} · ${esc(g.spec)} · S/N ${esc(g.sn)}</option>`).join('')}
+$('#vGauge').addEventListener('change',e=>{V.info.gid=e.target.value||'';gApply();saveV();renderVar()});
+function gSaveRR(o){const g=GAU[V.info.gid];if(!g){toast('위에서 계측기 R&R 대상 계측기를 먼저 고르세요');return}
+  if(!o||!o.complete||!Number.isFinite(o.g)){toast('측정 데이터를 모두 입력하세요');return}
+  const people=range(V.k).map(a=>(V.info['n'+'ABC'[a]]||'').trim()).filter(Boolean);
+  const r={id:Date.now(),gid:g.id,no:g.no,name:g.name,date:V.info.date||today(),g:+o.g.toFixed(1),ndc:o.ndc===Infinity?null:o.ndc,lv:o.lv,basis:o.basis,part:V.info.part||'',char:V.info.char||'',by:V.info.by||'',people};
+  GRRS.push(r);saveGRRS();toast(`${g.no} 계측기 R&R 결과를 저장했습니다 (${gYm(r.date)[1]}월 실적 · ${gVerdict(r)})`)}
+$('#gpXl').onclick=async()=>{const y=+$('#gpYear').value,L=gList(),A=gAuto(y);let X;try{X=await loadXL()}catch(e){toast(e.message);return}
+  const wb=new X.Workbook(),ws=wb.addWorksheet(`${y} 계측기 R&R`),YEL='FFFFFF00',C0=6,CN=C0+24,cols=CN;
+  ws.columns=[5,13,26,15,13,...range(24).map(()=>4.4),18].map(w=>({width:w}));
+  mput(ws,1,1,cols,`${y}년 계측기 GAGE R&R 년간 계획`,{b:true,sz:18});ws.getRow(1).height=34;
+  ws.getCell(2,1).value='계획 : ○   실적 : ●';ws.getCell(2,1).font={size:9};ws.getCell(2,cols).value=`개정일 : ${today()}`;ws.getCell(2,cols).font={size:9};ws.getCell(2,cols).alignment={horizontal:'right'};
+  const hr=3;['No.','관리번호','계측기명','규격','Serial No.'].forEach((h,c)=>{put(ws,hr+1,c+1,null,{fill:YEL});ws.mergeCells(hr,c+1,hr+1,c+1);put(ws,hr,c+1,h,{b:true,fill:YEL})});
+  range(12).forEach(m=>{mput(ws,hr,C0+m*2,C0+m*2+1,`${m+1}월`,{b:true,fill:YEL});put(ws,hr+1,C0+m*2,'계획',{b:true,fill:YEL,sz:9});put(ws,hr+1,C0+m*2+1,'실적',{b:true,fill:YEL,sz:9})});
+  put(ws,hr+1,CN,null,{fill:YEL});ws.mergeCells(hr,CN,hr+1,CN);put(ws,hr,CN,'비고',{b:true,fill:YEL});
+  let row=hr+2;L.forEach((g,i)=>{const last=gLast(g.id,y);put(ws,row,1,i+1);put(ws,row,2,g.no);put(ws,row,3,g.name,{h:'left'});put(ws,row,4,g.spec);put(ws,row,5,g.sn);
+    range(12).forEach(m0=>{const m=m0+1;put(ws,row,C0+m0*2,gHas(g,'plan',y,m)?'○':'');put(ws,row,C0+m0*2+1,(A[g.id+'|'+m]||gHas(g,'act',y,m))?'●':'')});
+    put(ws,row,CN,[last?gVerdict(last):'',g.memo||''].filter(Boolean).join('\n'),{sz:9});ws.getRow(row).height=24;row++});
+  row++;const half=Math.floor(cols/2);
+  mput(ws,row,1,half,'GAGE R&R 대상 선정 기준',{b:true,fill:'FFDDEBF7'});mput(ws,row,half+1,cols,'제외 대상',{b:true,fill:'FFDDEBF7'});row++;
+  mput(ws,row,1,half,'1. 제품 합/부 판정에 사용\n2. 출하 검사 사용\n3. 공정 승인 사용\n4. 고객 요구 특성 측정\n5. 작업자 영향 존재',{h:'left'});
+  mput(ws,row,half+1,cols,'1. 설비 점검용\n2. 단순 셋팅용\n3. 참고 측정용\n4. 환경 모니터링용\n5. 유지보수용',{h:'left'});ws.getRow(row).height=78;row++;
+  mput(ws,row,1,cols,'NOTE. 계측기 GAUGE R&R 주기 : 1회/1년 (측정자에 의한 편차 발생 계측기 기준으로 시행할 것)',{h:'left',b:true});
+  ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
+  await xlSave(wb,`${y}년_계측기_GAGE_R&R_년간계획.xlsx`)};
 /* 자격인증서: 인증(A·B·C) 판정자 자동 발행 → 관리자가 사진 추가 → 출력 (A4 1장 1명, 일괄 출력) */
 const CD_CSS=`.cdp{width:210mm;height:296mm;box-sizing:border-box;padding:11mm;background:#fff;color:#111;font-family:'Gungsuh','궁서','GungsuhChe','Batang','바탕','Noto Serif KR',serif;position:relative;overflow:hidden;break-after:page;page-break-after:always}
 .cdp:last-child{break-after:auto;page-break-after:auto}
@@ -2477,6 +2578,21 @@ $('#kbSym').addEventListener('click',e=>{const b=e.target.closest('[data-ks]');i
   try{const s=el.selectionStart??el.value.length,t=el.selectionEnd??s;el.setRangeText(c,s,t,'end')}catch(er){el.value+=c}
   if(el.maxLength>0&&el.value.length>el.maxLength)el.value=el.value.slice(0,el.maxLength);el.dispatchEvent(new Event('input',{bubbles:true}))});
 
+/* 비밀번호 칸: [보기]로 입력한 글자(대·소문자) 확인 + Caps Lock 켜짐 알림 */
+function pwTools(inp){if(inp.dataset.pwt)return;inp.dataset.pwt='1';
+  const d=document.createElement('div');d.className='pwtool';
+  d.innerHTML='<button type="button" class="pweye" aria-pressed="false">보기</button><span class="caps" hidden>⇪ Caps Lock 켜짐 — 대문자로 입력됩니다</span><span class="pwcase note"></span>';
+  inp.after(d);const eye=d.querySelector('.pweye'),cs=d.querySelector('.pwcase');
+  eye.onclick=()=>{const on=inp.type==='password';inp.type=on?'text':'password';eye.textContent=on?'숨기기':'보기';eye.setAttribute('aria-pressed',on);inp.focus()};
+  const cnt=()=>{const v=inp.value,u=(v.match(/[A-Z]/g)||[]).length,l=(v.match(/[a-z]/g)||[]).length;cs.textContent=v?`대문자 ${u} · 소문자 ${l} · 숫자 ${(v.match(/\d/g)||[]).length}`:''};
+  inp.addEventListener('input',cnt);inp.addEventListener('change',cnt);
+  const f=inp.form;if(f)f.addEventListener('submit',()=>setTimeout(()=>{inp.type='password';eye.textContent='보기';eye.setAttribute('aria-pressed','false');cnt()},0))}
+$$('input[type=password]').forEach(pwTools);
+const capsUp=e=>{if(!e.getModifierState)return;const on=e.getModifierState('CapsLock'),a=document.activeElement;
+  $$('.pwtool .caps').forEach(c=>c.hidden=!(on&&a&&c.parentElement.previousElementSibling===a))};
+['keydown','keyup'].forEach(ev=>document.addEventListener(ev,capsUp));
+document.addEventListener('focusout',()=>setTimeout(()=>$$('.pwtool .caps').forEach(c=>{if(c.parentElement.previousElementSibling!==document.activeElement)c.hidden=true}),0));
+
 /* 교육자료 PPT (public/edu) */
 $('#eduList').innerHTML=[['00_전체_91문항','전체 91문항 (교육 담당자용)'],['01_수입검사·순회검사(소형)','수입검사 · 순회검사 소형'],['02_순회검사(대형)','순회검사 대형'],['03_전수검사','전수검사'],['04_자주검사(소형)','자주검사 소형'],['05_자주검사(대형)','자주검사 대형'],['06_최종검사·GP12','최종검사 · GP12']]
   .map(([f,l])=>`<a class="btn" href="edu/${encodeURIComponent(f)}.pptx" download="${esc(f)}.pptx" style="display:inline-flex;align-items:center;text-decoration:none">${esc(l)}</a>`).join('');
@@ -2497,7 +2613,7 @@ const CLOUD_CONFIG={apiKey:"AIzaSyCgfFSA60zmBfJeMBxw7sNrDpNLSk2Rh10",authDomain:
 const CL_COL='qe';
 const CL_SPEC={qe_results:{a:r=>(r.e||'')+'|'+(r.t||'')},qe_rrsub:{a:s=>s.id},grr_hist:{a:h=>h.id},
   qe_yplan:{o:1},qe_certdoc:{o:1},qe_certphoto:{o:1},qe_perf:{o:1},
-  qe_acfg:{x:{accts:a=>a.no,certs:c=>c.no}},qe_bank3:{},qe_rrcfg:{},qe_certcfg:{}};
+  qe_acfg:{x:{accts:a=>a.no,certs:c=>c.no}},qe_bank3:{},qe_rrcfg:{},qe_certcfg:{},qe_gauges:{o:1},qe_gaugerr:{a:r=>r.id}};
 const CL={on:false,inited:false,wait:false,mute:false,err:'',at:0,ready:null,sh:{},db:null,F:null,
   meta:(()=>{try{const m=JSON.parse(localStorage.getItem('qe_cloudmeta')||'null');return m&&m.pid===CLOUD_CONFIG.projectId?m:{pid:CLOUD_CONFIG.projectId,S:{}}}catch(e){return{pid:CLOUD_CONFIG.projectId,S:{}}}})()};
 Object.keys(CL_SPEC).forEach(k=>CL.sh[k]=new Map());
@@ -2532,6 +2648,7 @@ function clLoad(k){switch(k){
   case 'qe_bank3':BANK=LS.get(k,null)||BANK;break;case 'qe_results':RES=LS.get(k,[]);break;case 'grr_hist':HIST=LS.get(k,[]);break;
   case 'qe_rrsub':RRS=LS.get(k,[]);break;case 'qe_yplan':YP=LS.get(k,{});break;case 'qe_certdoc':CDOC=LS.get(k,{});break;
   case 'qe_certphoto':CPH=LS.get(k,{});break;case 'qe_perf':PERF=LS.get(k,{});break;
+  case 'qe_gauges':GAU=LS.get(k,{});break;case 'qe_gaugerr':GRRS=LS.get(k,[]);break;
   case 'qe_rrcfg':RRC=Object.assign({on:true,att:{part:'',desc:'',char:'',n:30,trials:3,ref:RR_REF0()},var:{}},LS.get(k,{}));break;
   case 'qe_certcfg':Object.assign(CCFG,LS.get(k,{}));break;
   case 'qe_acfg':ACFG=Object.assign({certs:[],accts:[],keep:false,idleMin:0},LS.get(k,{}));break}}
@@ -2562,7 +2679,7 @@ function clWrite(ops){const {F,db}=CL;for(let i=0;i<ops.length;i+=400){const b=F
 let clVT=0;function clView(){clearTimeout(clVT);clVT=setTimeout(()=>{if(!AUTH)return;
   const a=document.activeElement;if(RUN||!$('#dlg').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/checkbox|radio|button/.test(a.type))){clView();return}
   if(AUTH.role!=='admin')return;const v=location.hash.slice(1)||'exam';
-  try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','rr','cdoc'].includes(t.dataset.t))t.click()}
+  try{if(v==='admin'&&authed){renderRes();const t=$('#adTabs [aria-pressed=true]');if(t&&['cert','yplan','gauge','rr','cdoc'].includes(t.dataset.t))t.click()}if(v==='gage-var')gSel();
     if(v==='settings'){bkpInfo();if(accOn())reAll()}else updBadge()}catch(e){console.error(e)}},800)}
 function clStat(){return!CL.on?'클라우드 동기화: 연결 중…':CL.err?`클라우드 동기화: 오류 (${CL.err})`:CL.wait?'클라우드 동기화: 연결됨 — 다른 기기(PC)의 데이터를 기다리는 중':CL.inited?`클라우드 동기화: 연결됨 · 모든 기기와 실시간 공유${CL.at?' · 마지막 '+dt(CL.at):''}`:'클라우드 동기화: 불러오는 중…'}
 /* 화면 맨 위 동기화 표시 */
