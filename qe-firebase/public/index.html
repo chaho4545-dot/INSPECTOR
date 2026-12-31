@@ -2736,7 +2736,8 @@ document.addEventListener('keydown',e=>{if($('#slv').hidden||e.target.tagName===
      예) 2·5·8·11월 계획 → 1~2월 / 3~5월 / 6~8월 / 9~11월 / 12월 구간마다 1회 이수 */
 let EDUR=LS.get('qe_edu',[]);const saveEDUR=()=>LS.set('qe_edu',EDUR);
 const eduDeck=k=>['inc','proc-s','proc-l'].includes(k)?0:1;
-const eduOn=()=>!!(S().eduOn||S().eduReq),eduReq=()=>!!S().eduReq;
+/* 기본값 켜짐: 관리자가 끈 경우(false로 저장)에만 꺼짐 */
+const eduReq=()=>S().eduReq!==false,eduOn=()=>S().eduOn!==false||eduReq();
 function eduWin(d,k,now=new Date()){const y=now.getFullYear(),cur=now.getMonth()+1,g=grpOf(d||'',k);
   const row=(YP[y]?ypOf(y):ypDefault()).rows.find(r=>r.g===g&&r.it==='edu'),P=row?range(12).filter(m=>row.plan[m]).map(m=>m+1):[];
   const tgt=P.find(m=>m>=cur),prev=tgt!=null?P.filter(m=>m<tgt).pop():P.filter(m=>m<cur).pop(),sm=prev!=null?prev+1:1;
@@ -2776,7 +2777,7 @@ function eduBar(){const el=$('#exEduBar'),a=AUTH&&AUTH.role==='user'?AUTH:null;i
   el.innerHTML=`<span class="sp">📘 <b>교육자료</b> · ${ok?`✓ 이수 완료 (${ymd(last.ts)})`:eduReq()?'<b>미이수 — 시험 전에 교육을 먼저 이수하세요</b>':'미이수'}</span><button type="button" class="btn ${ok?'':'pri'}" id="exEduGo">${ok?'교육자료 보기':'교육 받기'}</button>`;
   $('#exEduGo').onclick=()=>eduView(eduReq()&&!ok?'exam':null)}
 /* 관리자: 설정 + 이수 현황 */
-function renderEduAdmin(){const s=S();$('#eduOnChk').checked=!!(s.eduOn||s.eduReq);$('#eduReqChk').checked=!!s.eduReq;
+function renderEduAdmin(){$('#eduOnChk').checked=eduOn();$('#eduReqChk').checked=eduReq();
   const draw=()=>{const now=new Date(),P=new Map();(ACS||[]).filter(a=>a.st==='approved'&&TK(a.k)).forEach(a=>P.set(String(a.no),{e:a.no,n:a.n,d:a.d,k:a.k}));
     EDUR.forEach(r=>{if(!P.has(String(r.e)))P.set(String(r.e),{e:r.e,n:r.n,d:r.d,k:r.k})});
     const L=[...P.values()].sort((x,y)=>String(x.d).localeCompare(String(y.d),'ko')||noCmp(x.e,y.e)),done=L.filter(p=>eduOk(p,now)).length;
@@ -2786,7 +2787,7 @@ function renderEduAdmin(){const s=S();$('#eduOnChk').checked=!!(s.eduOn||s.eduRe
       :'<tbody><tr><td class="note">등록된 검사원이 없습니다.</td></tr></tbody>'};
   if(accOn())loadAcc().then(draw);else draw()}
 $('#eduOnChk').onchange=e=>{const s=S();s.eduOn=e.target.checked;if(!s.eduOn)s.eduReq=false;saveBank();renderEduAdmin();toast(s.eduOn?'검사원 화면에 교육자료를 표시합니다':'검사원 화면에서 교육자료를 숨겼습니다')};
-$('#eduReqChk').onchange=e=>{const s=S();s.eduOn=!!(s.eduOn||s.eduReq);s.eduReq=e.target.checked;if(s.eduReq)s.eduOn=true;saveBank();renderEduAdmin();toast(s.eduReq?'이제 교육을 이수해야 시험·R&R 실기를 시작할 수 있습니다':'교육 이수 없이도 시험을 볼 수 있습니다')};
+$('#eduReqChk').onchange=e=>{const s=S();s.eduReq=e.target.checked;s.eduOn=true;saveBank();renderEduAdmin();toast(s.eduReq?'이제 교육을 이수해야 시험·R&R 실기를 시작할 수 있습니다':'교육 이수 없이도 시험을 볼 수 있습니다')};
 $('#eduStat').addEventListener('click',async e=>{const b=e.target.closest('[data-edudel]');if(!b)return;const r=EDUR.find(x=>String(x.id)===b.dataset.edudel);if(!r)return;
   if(!await ask(`${r.n}의 교육 이수 기록(${dt(r.ts)})을 취소할까요?\n이수 필수 설정이면 다시 교육을 받아야 시험을 볼 수 있습니다.`,'이수 취소'))return;EDUR=EDUR.filter(x=>x!==r);saveEDUR();renderEduAdmin()});
 
