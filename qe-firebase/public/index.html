@@ -2386,7 +2386,7 @@ async function logout(force){
 $('#lgLang').addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b)return;LGL=SEL.lang=b.dataset.lang;LS.set('qe_lglang',LGL);LS.set('qe_sel',SEL);renderLogin()});
 $('#lgSeg').addEventListener('click',e=>{const b=e.target.closest('[data-role]');if(!b)return;lgRole=b.dataset.role;lgJoin=false;lgChg=null;renderLogin()});
 $('#lcCancel').onclick=()=>{lgChg=null;$('#lcPw').value=$('#lcPw2').value='';renderLogin();$('#luPw').focus()};
-const userIn=a=>{if(FB)SS.set('qe_me',JSON.stringify({e:a.e||a.no,n:a.n}));setAuth({role:'user',no:a.no,e:a.e||a.no,n:a.n,d:a.d||'',k:a.k||trackFromNo(a.no)||''})};
+const userIn=a=>{if(FB)SS.set('qe_me',JSON.stringify({e:a.e||a.no,n:a.n}));setAuth({role:'user',no:a.no,e:a.e||a.no,n:a.n,d:a.d||'',k:a.k||trackFromNo(a.no)||'',cd:a.cd||'',ap:a.ap||0})};
 $('#toJoin').onclick=()=>{lgJoin=true;$('#ljId').value=certNo($('#luId').value);renderLogin();$('#ljId').focus()};
 $('#toLogin').onclick=()=>{lgJoin=false;renderLogin();$('#luId').focus()};
 const busy=(f,on)=>f.querySelectorAll('button').forEach(b=>b.disabled=on);
@@ -2732,35 +2732,49 @@ document.addEventListener('keydown',e=>{if($('#slv').hidden||e.target.tagName===
 
 /* ===== 교육 이수 (qe_edu: 이수 기록 · 클라우드 공유) =====
    · 관리자 설정: S().eduOn 검사원 화면에 교육자료 표시 / S().eduReq 필기·R&R 전 교육 이수 필수
-   · 교육 기간: 연간 계획서의 이 사람 그룹 '품질교육' 계획 월 기준 — 다음 계획 월까지의 구간 (직전 계획 월 다음 달 1일부터)
-     예) 2·5·8·11월 계획 → 1~2월 / 3~5월 / 6~8월 / 9~11월 / 12월 구간마다 1회 이수 */
+   · 기준 교육월: 연간 계획서의 이 사람 그룹 '품질교육' 계획 월. 이번 달이 교육월이거나 교육월 1달 전이면 그 교육월, 아니면 지난 교육월
+     인정 범위: 기준 교육월 1달 전 1일부터 이수한 것만 인정
+     예) 2·5·8·11월 계획 → 1~3월: 2월 교육(1월 1일부터 인정) / 4~6월: 5월 교육(4월 1일부터) / 7~9월: 8월 / 10~12월: 11월
+   · 신규 검사원(자격인증 취득 전): 수시교육 — 언제 이수했든 1회 이수로 인정. 자격인증 취득 후부터 계획 기준 적용 */
 let EDUR=LS.get('qe_edu',[]);const saveEDUR=()=>LS.set('qe_edu',EDUR);
 const eduDeck=k=>['inc','proc-s','proc-l'].includes(k)?0:1;
 /* 기본값 켜짐: 관리자가 끈 경우(false로 저장)에만 꺼짐 */
 const eduReq=()=>S().eduReq!==false,eduOn=()=>S().eduOn!==false||eduReq();
 function eduWin(d,k,now=new Date()){const y=now.getFullYear(),cur=now.getMonth()+1,g=grpOf(d||'',k);
-  const row=(YP[y]?ypOf(y):ypDefault()).rows.find(r=>r.g===g&&r.it==='edu'),P=row?range(12).filter(m=>row.plan[m]).map(m=>m+1):[];
-  const tgt=P.find(m=>m>=cur),prev=tgt!=null?P.filter(m=>m<tgt).pop():P.filter(m=>m<cur).pop(),sm=prev!=null?prev+1:1;
-  return{from:new Date(y,sm-1,1).getTime(),sm,tgt:tgt!=null?tgt:null,plan:P,g,y}}
+  const PM=yy=>{const row=(YP[yy]?ypOf(yy):ypDefault()).rows.find(r=>r.g===g&&r.it==='edu');return row?range(12).filter(m=>row.plan[m]).map(m=>m+1):[]},P=PM(y);
+  let dy=y,dm=P.find(m=>m>=cur);
+  if(dm==null&&cur===12&&PM(y+1)[0]===1){dy=y+1;dm=1}            /* 다음 해 1월 교육의 1달 전(12월) */
+  else if(dm==null||dm>cur+1){dm=P.filter(m=>m<cur).pop();        /* 다음 교육월 1달 전이 아직 아니면 지난 교육월 */
+    if(dm==null){const L=PM(y-1).pop();if(L!=null){dy=y-1;dm=L}}}
+  const f=dm!=null?new Date(dy,dm-2,1):new Date(y,0,1),sy=f.getFullYear(),sm=f.getMonth()+1;
+  return{from:f.getTime(),sm,sy,smTxt:(sy!==y?sy+'년 ':'')+sm+'월',due:dm!=null?{y:dy,m:dm}:null,dueTxt:dm!=null?(dy!==y?dy+'년 ':'')+dm+'월':'',plan:P,g,y}}
+/* 자격인증 취득일: 발행된 인증서 인정일, 없으면 등록 대장 인정일 (가입 승인 때 자동으로 넣은 오늘 날짜는 제외) */
+function eduCertCd(a){if(!a)return'';const no=certNo(a.e||a.no||''),doc=CDOC[no];if(doc&&doc.cd)return String(doc.cd);
+  const ac=[a,...(ACS||[]),...(ACFG.accts||[])].find(x=>x&&x.cd&&certNo(x.no||x.e)===no);if(!ac)return'';
+  const c=String(ac.cd);return ac.ap&&ymd(ac.ap)===c?'':c}
+/* 사람 기준 교육 기간: 신규(자격인증 전)는 수시교육 — 기간 제한 없음 */
+function eduWinA(a,now=new Date()){const cd=eduCertCd(a);
+  if(!cd||cd>ymd(now.getTime()))return{nw:1,from:0,plan:[],y:now.getFullYear()};return eduWin(a.d,a.k,now)}
 const eduLast=e=>EDUR.filter(r=>String(r.e)===String(e)).sort((a,b)=>b.ts-a.ts)[0];
-function eduOk(a,now){if(!a||!a.e)return true;const w=eduWin(a.d,a.k,now),d=eduDeck(a.k);
+function eduOk(a,now){if(!a||!a.e)return true;const w=eduWinA(a,now),d=eduDeck(a.k);
   return EDUR.some(r=>String(r.e)===String(a.e)&&r.deck===d&&r.ts>=w.from)}
-const eduWinTxt=w=>`${w.sm}월 1일부터${w.tgt?` ${w.tgt}월까지`:' 연말까지'}`+(w.plan.length?` (연간 계획 품질교육: ${w.plan.join('·')}월)`:'');
+const eduWinTxt=w=>w.nw?'신규 검사원 수시교육 — 자격인증 취득 전 1회 이수 (취득 후부터 연간 계획 기준)'
+  :w.due?`기준 교육월 ${w.dueTxt} · ${w.smTxt} 1일 이후 이수분 인정 (연간 계획 품질교육: ${w.plan.join('·')}월)`:`${w.smTxt} 1일 이후 이수분 인정`;
 /* 이 기기에 저장되는 쪽 확인 진행 (사람·자료·교육 기간별) */
 const eduProgKey=(a,w)=>`${a.e}|${eduDeck(a.k)}|${w.from}`;
-function eduTrk(a,onDone){const w=eduWin(a.d,a.k),key=eduProgKey(a,w),all=LS.get('qe_eduprog',{}),seen=new Set(all[key]||[]);
+function eduTrk(a,onDone){const w=eduWinA(a),key=eduProgKey(a,w),all=LS.get('qe_eduprog',{}),seen=new Set(all[key]||[]);
   return{seen,save(){const A=LS.get('qe_eduprog',{});A[key]=[...seen];Object.keys(A).forEach(x=>{if(!x.startsWith(a.e+'|'))return;const f=+x.split('|')[2];if(f<w.from)delete A[x]});LS.set('qe_eduprog',A)},
-    done(){const d=eduDeck(a.k);EDUR.push({id:Date.now(),e:a.e,n:a.n,d:a.d||'',k:a.k,deck:d,ts:Date.now(),pages:EDU[d].n});saveEDUR();toast(`${a.n} 교육 이수 완료 (${ymd(Date.now())})`);if(onDone)onDone()},
+    done(){const d=eduDeck(a.k);EDUR.push({id:Date.now(),e:a.e,n:a.n,d:a.d||'',k:a.k,deck:d,ts:Date.now(),pages:EDU[d].n,kind:w.nw?'수시':'정기'});saveEDUR();toast(`${a.n} 교육 이수 완료 (${ymd(Date.now())})`);if(onDone)onDone()},
     close(){eduView()}}}
 /* 검사원 화면 */
 let EDU_NEXT=null;   /* 이수 후 이어갈 일: 'exam' 또는 {rr:r} */
 function eduView(why){const a=AUTH;if(!a||a.role!=='user'){examView();return}if(why!==undefined)EDU_NEXT=why;
-  const w=eduWin(a.d,a.k),ok=eduOk(a),last=eduLast(a.e),di=eduDeck(a.k),E=EDU[di],prog=(LS.get('qe_eduprog',{})[eduProgKey(a,w)]||[]).length,pct=Math.round(100*prog/E.n),blocked=eduReq()&&!ok&&EDU_NEXT;
+  const w=eduWinA(a),ok=eduOk(a),last=eduLast(a.e),di=eduDeck(a.k),E=EDU[di],prog=(LS.get('qe_eduprog',{})[eduProgKey(a,w)]||[]).length,pct=Math.round(100*prog/E.n),blocked=eduReq()&&!ok&&EDU_NEXT;
   const nextL=EDU_NEXT==='exam'?'자격인증 시험 시작':EDU_NEXT&&EDU_NEXT.rr?'R&amp;R 실기 계속':'';
   $('#eduMe').innerHTML=`<div class="edume"><h2 style="font-size:clamp(22px,4vw,30px)">교육자료</h2>
     <p class="note" style="font-size:15px">${esc(a.n)} (${esc(a.no||a.e)}) · ${esc(tLabel(a.k))}</p>
     ${blocked?`<div class="edubar no"><span class="sp"><b>교육을 먼저 이수해야 ${EDU_NEXT==='exam'?'자격인증 시험을':'R&amp;R 실기를'} 시작할 수 있습니다.</b><br>아래 교육자료를 끝까지 보고 [교육 이수]를 누르세요.</span></div>`:''}
-    <div class="edubar ${ok?'ok':'no'}"><span class="sp">${ok?`<b>✓ 교육 이수 완료</b> · ${ymd(last.ts)}`:`<b>교육 미이수</b>${last?` <span class="note">(지난 이수 ${ymd(last.ts)})</span>`:''}`}<br><span class="note">이번 교육 기간: ${esc(eduWinTxt(w))}</span></span></div>
+    <div class="edubar ${ok?'ok':'no'}"><span class="sp">${ok?`<b>✓ 교육 이수 완료</b> · ${ymd(last.ts)}`:`<b>교육 미이수</b>${last?` <span class="note">(지난 이수 ${ymd(last.ts)})</span>`:''}`}<br><span class="note">${esc(eduWinTxt(w))}</span></span></div>
     <div class="card"><img src="edu/v/${E.k}/s01.jpg" alt="${esc(E.t)} 표지" data-edugo="1"><div><b style="font-size:18px">${esc(E.t)}</b><div class="note">${esc(E.d)}</div>
       <div class="bar"><i style="width:${ok?100:pct}%"></i></div><div class="note">${ok?'이번 교육 기간에 이수했습니다. 다시 보며 복습할 수 있습니다.':`확인한 쪽 ${prog} / ${E.n}쪽 — 쪽마다 잠시 머물러야 확인으로 기록됩니다`}</div>
       <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-edugo="1" style="min-height:48px;font-size:17px">${ok?'다시 보기':prog?'이어서 보기':'교육 시작'}</button></div></div></div>
@@ -2778,12 +2792,12 @@ function eduBar(){const el=$('#exEduBar'),a=AUTH&&AUTH.role==='user'?AUTH:null;i
   $('#exEduGo').onclick=()=>eduView(eduReq()&&!ok?'exam':null)}
 /* 관리자: 설정 + 이수 현황 */
 function renderEduAdmin(){$('#eduOnChk').checked=eduOn();$('#eduReqChk').checked=eduReq();
-  const draw=()=>{const now=new Date(),P=new Map();(ACS||[]).filter(a=>a.st==='approved'&&TK(a.k)).forEach(a=>P.set(String(a.no),{e:a.no,n:a.n,d:a.d,k:a.k}));
+  const draw=()=>{const now=new Date(),P=new Map();(ACS||[]).filter(a=>a.st==='approved'&&TK(a.k)).forEach(a=>P.set(String(a.no),{e:a.no,n:a.n,d:a.d,k:a.k,cd:a.cd,ap:a.ap}));
     EDUR.forEach(r=>{if(!P.has(String(r.e)))P.set(String(r.e),{e:r.e,n:r.n,d:r.d,k:r.k})});
     const L=[...P.values()].sort((x,y)=>String(x.d).localeCompare(String(y.d),'ko')||noCmp(x.e,y.e)),done=L.filter(p=>eduOk(p,now)).length;
     $('#eduStatNote').textContent=L.length?`· 이번 교육 기간 이수 ${done} / ${L.length}명`:'';
-    $('#eduStat').innerHTML=L.length?`<thead><tr><th>성명</th><th>자격인증번호</th><th>업무명</th><th>교육자료</th><th>이번 교육 기간</th><th>최근 이수</th><th>상태</th><th></th></tr></thead><tbody>${L.map(p=>{const w=eduWin(p.d,p.k,now),last=eduLast(p.e),ok=eduOk(p,now);
-      return`<tr><td>${esc(p.n)}</td><td>${esc(p.e)}</td><td>${esc(p.d||'')}</td><td>${esc(EDU[eduDeck(p.k)].t)}</td><td>${w.sm}월~${w.tgt?w.tgt+'월':'연말'}</td><td>${last?dt(last.ts):'-'}</td><td><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'이수':'미이수'}</b></td><td>${last?`<button class="btn sm" data-edudel="${last.id}" title="최근 이수 기록을 취소합니다">이수 취소</button>`:''}</td></tr>`}).join('')}</tbody>`
+    $('#eduStat').innerHTML=L.length?`<thead><tr><th>성명</th><th>자격인증번호</th><th>업무명</th><th>교육자료</th><th>기준 교육월 (인정 시작)</th><th>최근 이수</th><th>상태</th><th></th></tr></thead><tbody>${L.map(p=>{const w=eduWinA(p,now),last=eduLast(p.e),ok=eduOk(p,now);
+      return`<tr><td>${esc(p.n)}</td><td>${esc(p.e)}</td><td>${esc(p.d||'')}</td><td>${esc(EDU[eduDeck(p.k)].t)}</td><td>${w.nw?'<b>신규 · 수시교육</b>':w.due?`${w.dueTxt} (${w.smTxt} 1일~)`:`${w.smTxt} 1일~`}</td><td>${last?dt(last.ts):'-'}</td><td><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'이수':'미이수'}</b></td><td>${last?`<button class="btn sm" data-edudel="${last.id}" title="최근 이수 기록을 취소합니다">이수 취소</button>`:''}</td></tr>`}).join('')}</tbody>`
       :'<tbody><tr><td class="note">등록된 검사원이 없습니다.</td></tr></tbody>'};
   if(accOn())loadAcc().then(draw);else draw()}
 $('#eduOnChk').onchange=e=>{const s=S();s.eduOn=e.target.checked;if(!s.eduOn)s.eduReq=false;saveBank();renderEduAdmin();toast(s.eduOn?'검사원 화면에 교육자료를 표시합니다':'검사원 화면에서 교육자료를 숨겼습니다')};
