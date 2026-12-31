@@ -466,6 +466,7 @@ body.legacy .acc-only{display:none!important}body:not(.legacy) .legacy-only{disp
 .edume .card{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:16px;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:12px;margin:12px 0}
 .edume .card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;cursor:pointer}.edume .bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0}.edume .bar i{display:block;height:100%;background:var(--ok)}
 @media(max-width:600px){.edume .card{grid-template-columns:1fr}}
+.edulang{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:12px 0 0}.edulang>span{font-weight:700;font-size:14px}.edulang .chips button{min-height:40px;padding:0 14px}
 .slvprog{font-size:13px;font-weight:700;color:#ffd54a;padding:0 4px}.slvbar button.slvdone{background:#1f9d6b;border-color:#1f9d6b}.slvbar button.slvdone:disabled{background:#2a3350;border-color:#3a4566;color:#8a93b0;cursor:not-allowed}
 .slvbar button.slvdone.go{animation:slvpulse 1.2s ease-in-out infinite}@keyframes slvpulse{50%{box-shadow:0 0 0 6px rgba(31,157,107,.35)}}
 .slv{position:fixed;inset:0;z-index:80;background:#0d1220;color:#fff;display:flex;flex-direction:column}
@@ -584,7 +585,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
       <h3 style="font-size:20px;margin-top:22px">검사원 자격인증 통합 교육자료</h3>
       <p class="note">필기시험 91문항 기준으로 파트별(품질 기본 · 제품 식별 · 제품 구조 · 도면 해독 · 사출 이론 · 불량 유형 · 불량 판정 · 직무 · SPC) 내용을 정리한 자료입니다. 2쪽 표에서 내 업무에 해당하는 파트를 확인하고, 마지막의 문항별 학습 페이지로 문항 번호에서 해당 쪽을 찾을 수 있습니다.</p>
       <div class="educards" id="eduCards"></div>
-      <p class="note" style="margin-top:12px"><b>[화면에 띄우기]</b> 앱 화면에서 바로 교육 (← → 키·클릭·밀기로 넘김, [노트] 발표자 노트, [목록] 쪽 목록, [전체화면] 프로젝터용). 휴대폰·태블릿도 됩니다.<br><b>[PowerPoint로 열기]</b> 회사 PC의 PowerPoint로 바로 열어 F5로 발표합니다.</p>
+      <p class="note" style="margin-top:12px"><b>🌐 4개 언어</b> 한국어 · English · Tiếng Việt · සිංහල — 화면 보기 위쪽 언어 칸에서 바꿉니다. 검사원도 교육 화면에서 언어를 골라 이수할 수 있습니다 (번역본은 화면 보기 전용, 발표자 노트는 한국어).<br><b>[화면에 띄우기]</b> 앱 화면에서 바로 교육 (← → 키·클릭·밀기로 넘김, [노트] 발표자 노트, [목록] 쪽 목록, [전체화면] 프로젝터용). 휴대폰·태블릿도 됩니다.<br><b>[PowerPoint로 열기]</b> 회사 PC의 PowerPoint로 바로 열어 F5로 발표합니다.</p>
       <p class="note" style="color:var(--bad);font-weight:700">🔒 PPT 파일에는 사내 문서보안(DRM)이 걸려 있어 문서보안이 설치된 회사 PC에서만 열립니다. 휴대폰·외부 PC에서는 [화면에 띄우기]를 쓰세요. 문제은행을 고쳐도 이 자료에는 자동으로 반영되지 않습니다.</p>
       <h3 style="font-size:18px;margin-top:22px">교육 이수 현황 <span class="note" id="eduStatNote" style="font-weight:400"></span></h3>
       <div class="scroll"><table class="stack" id="eduStat"></table></div>
@@ -710,7 +711,7 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
 <div class="lb" id="lb" hidden><img id="lbImg" alt="확대 사진"></div>
 <div class="slv" id="slv" hidden role="dialog" aria-modal="true" aria-label="교육자료 보기">
   <div class="slvbar"><b id="slvTitle"></b><span class="slvsp"></span>
-    <select id="slvJump" aria-label="쪽 이동"></select><span id="slvNo" class="slvno"></span>
+    <select id="slvLang" aria-label="교육자료 언어" title="교육자료 언어"></select><select id="slvJump" aria-label="쪽 이동"></select><span id="slvNo" class="slvno"></span>
     <span id="slvProg" class="slvprog" hidden></span><button type="button" id="slvDone" class="slvdone" hidden disabled>교육 이수</button>
     <button type="button" id="slvNotes" aria-pressed="false" title="발표자 노트 (N)">노트</button><button type="button" id="slvThumbs" aria-pressed="false" title="쪽 목록 (T)">목록</button><button type="button" id="slvFs" title="전체화면 (F)">전체화면</button><button type="button" id="slvX" title="닫기 (Esc)">✕</button></div>
   <div class="slvthumbs" id="slvThumbList" hidden></div>
@@ -2715,7 +2716,16 @@ $('#eduCards').addEventListener('click',e=>{const s=e.target.closest('[data-slv]
   else{const u=new URL(eduUrl(EDU[+p.dataset.ppt]),location.href).href;location.href='ms-powerpoint:ofv|u|'+u;toast('PowerPoint가 열리지 않으면 [PPT 내려받기]로 받아서 여세요 (회사 PC 전용)')}});
 /* 웹 슬라이드 뷰어 */
 const SLV={i:0,p:0,e:null,notes:null,trk:null,tm:0};
-const slvSrc=(e,p)=>`edu/v/${e.k}/s${pad(p+1)}.jpg`;
+/* 교육자료 언어: 한국어 원본 + 영어·베트남어·싱할라어 번역본 (edu/v/<key>-<lang>/). 고른 언어는 기기에 저장, 처음에는 시험 언어 */
+const EDU_LANGS=['ko','en','vi','si'];
+let EDU_LANG=LS.get('qe_edulang','')||(EDU_LANGS.includes(SEL.lang)?SEL.lang:'ko');
+const eduSetLang=l=>{if(!EDU_LANGS.includes(l))return;EDU_LANG=l;LS.set('qe_edulang',l)};
+const eduDir=(e,l=EDU_LANG)=>`edu/v/${e.k}${l==='ko'?'':'-'+l}`;
+const langName=l=>(LANGS.find(x=>x[0]===l)||[l,l])[1];
+const slvSrc=(e,p)=>`${eduDir(e)}/s${pad(p+1)}.jpg`;
+$('#slvLang').innerHTML=EDU_LANGS.map(l=>`<option value="${l}">🌐 ${langName(l)}</option>`).join('');
+$('#slvLang').onchange=e=>{eduSetLang(e.target.value);const s=SLV.e;if(!s)return;
+  $$('#slvThumbList img').forEach((im,x)=>im.src=slvSrc(s,x));slvGo(SLV.p);eduCardImg()};
 /* 교육 이수용 보기: 쪽마다 1.5초 이상 보면 확인한 쪽으로 기록 (기기에 진행 저장) → 모두 확인하면 [교육 이수] 켜짐 */
 const SLV_DWELL=1500;
 function slvTrkUI(){const T_=SLV.trk,on=!!T_;$('#slvProg').hidden=$('#slvDone').hidden=!on;if(!on)return;
@@ -2724,12 +2734,12 @@ function slvTrkUI(){const T_=SLV.trk,on=!!T_;$('#slvProg').hidden=$('#slvDone').
 async function slvOpen(i,p=0,trk=null){const e=EDU[i];SLV.i=i;SLV.e=e;SLV.notes=null;SLV.trk=trk;if(trk&&p===0){const miss=range(e.n).find(x=>!trk.seen.has(x));p=miss==null?0:miss}$('#slvTitle').textContent=`${e.t} — 검사원 자격인증 통합 교육자료`;
   $('#slvJump').innerHTML=range(e.n).map(x=>`<option value="${x}">${x+1}쪽</option>`).join('');
   $('#slvThumbList').innerHTML=range(e.n).map(x=>`<button type="button" data-p="${x}" title="${x+1}쪽"><img loading="lazy" src="${slvSrc(e,x)}" alt=""><span>${x+1}</span></button>`).join('');
-  $('#slv').hidden=false;document.body.style.overflow='hidden';slvGo(p);$('#slvNext').focus();
+  $('#slvLang').value=EDU_LANG;$('#slv').hidden=false;document.body.style.overflow='hidden';slvGo(p);$('#slvNext').focus();
   try{const r=await fetch(`edu/v/${e.k}/notes.json`);if(r.ok&&SLV.e===e){SLV.notes=(await r.json()).notes||[];slvGo(SLV.p)}}catch(x){}}
 function slvGo(p){const e=SLV.e;if(!e)return;p=Math.max(0,Math.min(e.n-1,p));SLV.p=p;
   $('#slvImg').src=slvSrc(e,p);$('#slvImg').alt=`${p+1}쪽`;$('#slvNo').textContent=`${p+1} / ${e.n}`;$('#slvJump').value=p;
   $('#slvPrev').disabled=p===0;$('#slvNext').disabled=p===e.n-1;
-  const nt=SLV.notes&&SLV.notes[p];$('#slvNote').textContent=SLV.notes?(nt&&nt.trim()?nt:'(이 쪽에는 발표자 노트가 없습니다)'):'발표자 노트를 불러오는 중…';
+  const nt=SLV.notes&&SLV.notes[p];$('#slvNote').textContent=SLV.notes?(nt&&nt.trim()?(EDU_LANG==='ko'?'':'(발표자 노트는 한국어로만 있습니다)\n')+nt:'(이 쪽에는 발표자 노트가 없습니다)'):'발표자 노트를 불러오는 중…';
   $$('#slvThumbList button').forEach(b=>{const on=+b.dataset.p===p;b.setAttribute('aria-current',on);if(on&&!$('#slvThumbList').hidden)b.scrollIntoView({block:'nearest',inline:'center'})});
   [p+1,p+2,p-1].forEach(x=>{if(x>=0&&x<e.n){const im=new Image();im.src=slvSrc(e,x)}});
   clearTimeout(SLV.tm);const T_=SLV.trk;if(T_){slvTrkUI();if(!T_.seen.has(p))SLV.tm=setTimeout(()=>{if(SLV.trk!==T_||SLV.p!==p||$('#slv').hidden)return;T_.seen.add(p);T_.save();slvTrkUI();
@@ -2788,7 +2798,7 @@ const eduWinTxt=w=>w.nw?'신규 검사원 수시교육 — 자격인증 취득 �
 const eduProgKey=(a,w)=>`${a.e}|${eduDeck(a.k)}|${w.from}`;
 function eduTrk(a,onDone){const w=eduWinA(a),key=eduProgKey(a,w),all=LS.get('qe_eduprog',{}),seen=new Set(all[key]||[]);
   return{seen,save(){const A=LS.get('qe_eduprog',{});A[key]=[...seen];Object.keys(A).forEach(x=>{if(!x.startsWith(a.e+'|'))return;const f=+x.split('|')[2];if(f<w.from)delete A[x]});LS.set('qe_eduprog',A)},
-    done(){const d=eduDeck(a.k);EDUR.push({id:Date.now(),e:a.e,n:a.n,d:a.d||'',k:a.k,deck:d,ts:Date.now(),pages:EDU[d].n,kind:w.nw?'수시':'정기'});saveEDUR();toast(`${a.n} 교육 이수 완료 (${ymd(Date.now())})`);if(onDone)onDone()},
+    done(){const d=eduDeck(a.k);EDUR.push({id:Date.now(),e:a.e,n:a.n,d:a.d||'',k:a.k,deck:d,ts:Date.now(),pages:EDU[d].n,kind:w.nw?'수시':'정기',lang:EDU_LANG});saveEDUR();toast(`${a.n} 교육 이수 완료 (${ymd(Date.now())})`);if(onDone)onDone()},
     close(){eduView()}}}
 /* 검사원 화면 */
 let EDU_NEXT=null;   /* 이수 후 이어갈 일: 'exam' 또는 {rr:r} */
@@ -2799,12 +2809,15 @@ function eduView(why){const a=AUTH;if(!a||a.role!=='user'){examView();return}if(
     <p class="note" style="font-size:15px">${esc(a.n)} (${esc(a.no||a.e)}) · ${esc(tLabel(a.k))}</p>
     ${blocked?`<div class="edubar no"><span class="sp"><b>교육을 먼저 이수해야 ${EDU_NEXT==='exam'?'자격인증 시험을':'R&amp;R 실기를'} 시작할 수 있습니다.</b><br>아래 교육자료를 끝까지 보고 [교육 이수]를 누르세요.</span></div>`:''}
     <div class="edubar ${ok?'ok':'no'}"><span class="sp">${ok?`<b>✓ 교육 이수 완료</b> · ${ymd(last.ts)}`:`<b>교육 미이수</b>${last?` <span class="note">(지난 이수 ${ymd(last.ts)})</span>`:''}`}<br><span class="note">${esc(eduWinTxt(w))}</span></span></div>
-    <div class="card"><img src="edu/v/${E.k}/s01.jpg" alt="${esc(E.t)} 표지" data-edugo="1"><div><b style="font-size:18px">${esc(E.t)}</b><div class="note">${esc(E.d)}</div>
+    <div class="edulang"><span>🌐 교육자료 언어 · Language</span><div class="chips">${EDU_LANGS.map(l=>`<button type="button" data-elang="${l}" aria-pressed="${EDU_LANG===l}" lang="${l}">${langName(l)}</button>`).join('')}</div></div>
+    <div class="card"><img src="${eduDir(E)}/s01.jpg" alt="${esc(E.t)} 표지" data-edugo="1"><div><b style="font-size:18px">${esc(E.t)}</b><div class="note">${esc(E.d)}</div>
       <div class="bar"><i style="width:${ok?100:pct}%"></i></div><div class="note">${ok?'이번 교육 기간에 이수했습니다. 다시 보며 복습할 수 있습니다.':`확인한 쪽 ${prog} / ${E.n}쪽 — 쪽마다 잠시 머물러야 확인으로 기록됩니다`}</div>
       <div class="row" style="margin-top:10px"><button type="button" class="btn pri" data-edugo="1" style="min-height:48px;font-size:17px">${ok?'다시 보기':prog?'이어서 보기':'교육 시작'}</button></div></div></div>
     <div class="row">${ok&&nextL?`<button type="button" class="btn pri" id="eduNext" style="min-height:52px;font-size:18px">${nextL}</button>`:''}${!blocked?'<button type="button" class="btn" id="eduBack">시험 화면으로</button>':''}<button type="button" class="btn" id="eduOther">${esc(EDU[1-di].t)} 자료 보기</button></div></div>`;
   show('ex-edu');scrollTo(0,0)}
+function eduCardImg(){const a=AUTH,im=$('#eduMe .card img');if(im&&a)im.src=eduDir(EDU[eduDeck(a.k)])+'/s01.jpg';$$('#eduMe [data-elang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.elang===EDU_LANG))}
 $('#eduMe').addEventListener('click',e=>{const a=AUTH;if(!a)return;
+  const lb=e.target.closest('[data-elang]');if(lb){eduSetLang(lb.dataset.elang);eduCardImg();return}
   if(e.target.closest('[data-edugo]')){const di=eduDeck(a.k);slvOpen(di,0,eduOk(a)?null:eduTrk(a,()=>eduView()));return}
   if(e.target.closest('#eduOther')){slvOpen(1-eduDeck(a.k));return}
   if(e.target.closest('#eduBack')){EDU_NEXT=null;renderStart();show('ex-start');return}
@@ -2821,7 +2834,7 @@ function renderEduAdmin(){$('#eduOnChk').checked=eduOn();$('#eduReqChk').checked
     const L=[...P.values()].sort((x,y)=>String(x.d).localeCompare(String(y.d),'ko')||noCmp(x.e,y.e)),done=L.filter(p=>eduOk(p,now)).length;
     $('#eduStatNote').textContent=L.length?`· 이번 교육 기간 이수 ${done} / ${L.length}명`:'';
     $('#eduStat').innerHTML=L.length?`<thead><tr><th>성명</th><th>자격인증번호</th><th>업무명</th><th>교육자료</th><th>기준 교육월 (인정 시작)</th><th>최근 이수</th><th>상태</th><th></th></tr></thead><tbody>${L.map(p=>{const w=eduWinA(p,now),last=eduLast(p.e),ok=eduOk(p,now);
-      return`<tr><td>${esc(p.n)}</td><td>${esc(p.e)}</td><td>${esc(p.d||'')}</td><td>${esc(EDU[eduDeck(p.k)].t)}</td><td>${w.nw?'<b>신규 · 수시교육</b>':w.due?`${w.dueTxt} (${w.smTxt} 1일~)`:`${w.smTxt} 1일~`}</td><td>${last?dt(last.ts):'-'}</td><td><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'이수':'미이수'}</b></td><td>${last?`<button class="btn sm" data-edudel="${last.id}" title="최근 이수 기록을 취소합니다">이수 취소</button>`:''}</td></tr>`}).join('')}</tbody>`
+      return`<tr><td>${esc(p.n)}</td><td>${esc(p.e)}</td><td>${esc(p.d||'')}</td><td>${esc(EDU[eduDeck(p.k)].t)}</td><td>${w.nw?'<b>신규 · 수시교육</b>':w.due?`${w.dueTxt} (${w.smTxt} 1일~)`:`${w.smTxt} 1일~`}</td><td>${last?dt(last.ts)+(last.lang&&last.lang!=='ko'?` <span class="note">· ${esc(langName(last.lang))}</span>`:''):'-'}</td><td><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'이수':'미이수'}</b></td><td>${last?`<button class="btn sm" data-edudel="${last.id}" title="최근 이수 기록을 취소합니다">이수 취소</button>`:''}</td></tr>`}).join('')}</tbody>`
       :'<tbody><tr><td class="note">등록된 검사원이 없습니다.</td></tr></tbody>'};
   if(accOn())loadAcc().then(draw);else draw()}
 $('#eduOnChk').onchange=e=>{const s=S();s.eduOn=e.target.checked;if(!s.eduOn)s.eduReq=false;saveBank();renderEduAdmin();toast(s.eduOn?'검사원 화면에 교육자료를 표시합니다':'검사원 화면에서 교육자료를 숨겼습니다')};
