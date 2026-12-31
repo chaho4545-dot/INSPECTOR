@@ -638,7 +638,8 @@ body:not(.fb) .fb-only{display:none!important}body:not(.srv) .srv-only{display:n
         <div style="background:var(--hl);padding:10px 14px;border-radius:10px;font-size:13px"><b>■ 제외 대상</b><br>1. 설비 점검용<br>2. 단순 셋팅용<br>3. 참고 측정용<br>4. 환경 모니터링용<br>5. 유지보수용</div>
       </div>
       <p class="note" style="margin-top:8px"><b>NOTE.</b> 계측기 GAUGE R&amp;R 주기 : 1회/1년 (측정자에 의한 편차 발생 계측기 기준으로 시행할 것)</p>
-      <h3 style="font-size:17px;margin-top:16px">계측기 R&amp;R 실시 결과</h3>
+      <div class="row" style="justify-content:space-between;margin-top:16px"><h3 style="font-size:17px">계측기 R&amp;R 실시 결과</h3><button class="btn pri" id="gpResXl">결과 대장 엑셀</button></div>
+      <p class="note">줄마다 [CHECK SHEET](사내 양식)·[분석 보고서]로 언제든 다시 출력할 수 있습니다. 측정값을 저장하기 전(이번 업데이트 전)에 만든 기록은 요약만 남아 있어 다시 출력할 수 없습니다.</p>
       <div class="scroll"><table id="gpRes"></table></div>
     </div>
     <div class="panel" data-p="dep" hidden>
@@ -999,7 +1000,7 @@ $('#vInst').addEventListener('click',e=>{const b=e.target.closest('[data-inst]')
 $('#vPreset').addEventListener('change',e=>{const pr=PRESETS.find(p=>p.id===e.target.value);V.info.preset=pr?pr.id:'';if(pr){PK.forEach(k=>V.info[k]=pr[k]);gApply();V.info.inst=pr.inst;V.k=3;V.r=3;V.n=10;V.basis='tv';if(!V.info.dept)V.info.dept='품질팀'}saveV();renderVar()});
 document.addEventListener('click',e=>{const a=e.target.closest('[data-zoom]');if(a){e.preventDefault();$('#lbImg').src=a.getAttribute('href');$('#lb').hidden=false}});
 async function xlVarForm(o,VX=V){const V=VX;let X;try{X=await loadXL()}catch(e){toast(e.message);return}
-  let buf;try{buf=(await fetchBin('grr_var_template.xlsx')).buffer}catch(e){toast('사내 양식을 불러올 수 없어 분석 보고서로 저장합니다');return xlVar(o)}
+  let buf;try{buf=(await fetchBin('grr_var_template.xlsx')).buffer}catch(e){toast('사내 양식을 불러올 수 없어 분석 보고서로 저장합니다');return xlVar(o,V)}
   const wb=new X.Workbook();await wb.xlsx.load(buf);const ws=wb.worksheets[0],I=V.info;
   const [yy,mm,d0]=(I.date||today()).split('-').map(Number),dd=new Date(Date.UTC(yy,mm-1,d0));ws.getCell('C6').value=dd;
   const set=(a,v)=>{ws.getCell(a).value=v===''||v==null?null:v};
@@ -1076,7 +1077,7 @@ $('#vGrid').addEventListener('paste',e=>{const d=e.target.dataset;if(d.a==null)r
 $('#vBasis').onchange=e=>{V.basis=e.target.value;saveV();recalcVar()};
 $('#vClear').onclick=async()=>{if(!await ask('측정값을 모두 지울까요? (기본 정보는 유지)','비우기'))return;V.d=range(3).map(()=>range(3).map(()=>range(10).map(()=>'')));V.sample=false;saveV();renderVar()};
 $('#vEx').onclick=async()=>{if(!await ask('예시 데이터로 덮어쓸까요?','불러오기'))return;V=varSample();saveV();renderVar()};
-async function xlVar(o){let X;try{X=await loadXL()}catch(e){toast(e.message);return}const wb=new X.Workbook(),ws=wb.addWorksheet('Gage R&R 계량형');const {k,r,n}=V,cols=Math.max(9,n+3),I=V.info;
+async function xlVar(o,VX=V){const V=VX;let X;try{X=await loadXL()}catch(e){toast(e.message);return}const wb=new X.Workbook(),ws=wb.addWorksheet('Gage R&R 계량형');const {k,r,n}=V,cols=Math.max(9,n+3),I=V.info;
   ws.columns=range(cols).map(i=>({width:i<2?10:11}));
   let row=xlHeader(ws,cols,'Gage R&R 분석 보고서 (계량형 · 평균-범위법)',[['평가 대상',tLabel(I.track)],['측정기 구분',INST[I.inst]||'-'],['Part No.',I.part],['Description',I.desc],['측정 항목',I.char],['SPEC / Tol.',`${I.spec||''} ${I.tol||''} (${I.lsl||'-'} ~ ${I.usl||'-'})`],['측정기',`${I.gauge||''} ${I.gno?'('+I.gno+')':''} S/N ${I.serial||'-'}`],['분해능',I.res],['평가일',I.date],['평가자',range(k).map(a=>'ABC'[a]+': '+(I['n'+'ABC'[a]]||'')).join(', ')],['조건',`평가자 ${k}명 × 반복 ${r}회 × 부품 ${n}개`],['작성자',I.by]]);
   put(ws,row,1,'평가자',{b:true,fill:HEAD});put(ws,row,2,'시행',{b:true,fill:HEAD});range(n).forEach(p=>put(ws,row,3+p,p+1,{b:true,fill:HEAD,h:'center'}));put(ws,row,3+n,'평균',{b:true,fill:HEAD});row++;
@@ -1508,7 +1509,7 @@ function renderGauge(){gSeed();const sel=$('#gpYear'),now=new Date(),cy=now.getF
     :`<tr><td colspan="31" class="note" style="padding:14px">${GAU._v?'등록된 계측기가 없습니다. [계측기 추가]로 등록하세요.':'클라우드에서 계측기 목록을 불러오는 중입니다… 잠시 뒤 탭을 다시 눌러 주세요.'}</td></tr>`}</tbody>`;
   const R=GRRS.filter(r=>gYm(r.date)[0]===y).sort((a,b)=>String(b.date).localeCompare(String(a.date))||b.id-a.id);
   $('#gpRes').innerHTML=`<thead><tr><th>일자</th><th>관리번호</th><th>계측기명</th><th>품번 · 측정 항목</th><th>평가자</th><th>%GRR</th><th>ndc</th><th>판정</th><th></th></tr></thead><tbody>${R.length?R.map(r=>{const g=GAU[r.gid]||{};
-    return`<tr><td>${esc(r.date)}</td><td>${esc(g.no||r.no||'')}</td><td>${esc(g.name||r.name||'')}</td><td>${esc([r.part,r.char].filter(Boolean).join(' · '))}</td><td>${esc((r.people||[]).join(', '))}</td><td>${(+r.g).toFixed(1)}%${r.basis==='tol'?' (공차)':''}</td><td>${gNdc(r)}</td><td><b style="color:${['var(--ok)','#a86400','var(--bad)'][r.lv]}">${LV[r.lv]}</b></td><td><button class="btn sm" data-grdel="${r.id}">삭제</button></td></tr>`}).join('')
+    return`<tr><td>${esc(r.date)}</td><td>${esc(g.no||r.no||'')}</td><td>${esc(g.name||r.name||'')}</td><td>${esc([r.part,r.char].filter(Boolean).join(' · '))}</td><td>${esc((r.people||[]).join(', '))}</td><td>${(+r.g).toFixed(1)}%${r.basis==='tol'?' (공차)':''}</td><td>${gNdc(r)}</td><td><b style="color:${['var(--ok)','#a86400','var(--bad)'][r.lv]}">${LV[r.lv]}</b></td><td style="white-space:nowrap">${r.vx?`<button class="btn sm" data-grx="${r.id}" data-f="form">CHECK SHEET</button> <button class="btn sm" data-grx="${r.id}" data-f="rep">분석 보고서</button> `:'<span class="note" title="측정값을 저장하기 전에 만든 기록">요약만 </span>'}<button class="btn sm" data-grdel="${r.id}">삭제</button></td></tr>`}).join('')
     :`<tr><td colspan="9" class="note" style="padding:12px">${y}년에 저장된 계측기 R&amp;R 결과가 없습니다.</td></tr>`}</tbody>`}
 $('#gpYear').onchange=renderGauge;
 $('#gpEdit').onclick=()=>{gpEditOn=!gpEditOn;renderGauge()};
@@ -1519,7 +1520,25 @@ $('#gpTable').addEventListener('click',async e=>{const y=+$('#gpYear').value,t=e
   else if(run)gRun(run.dataset.grun);
   else if(del){const g=GAU[del.dataset.gdel];if(!g||!await ask(`${g.no} ${g.name}을(를) 계측기 목록에서 삭제할까요?\n이 계측기의 계획·실적도 함께 지워집니다. (저장된 R&R 결과는 남습니다)`,'삭제'))return;delete GAU[g.id];saveGAU();renderGauge()}});
 $('#gpTable').addEventListener('change',e=>{const f=e.target.dataset.gf;if(!f)return;const g=GAU[e.target.dataset.g];if(!g)return;g[f]=e.target.value.trim();saveGAU()});
-$('#gpRes').addEventListener('click',async e=>{const b=e.target.closest('[data-grdel]');if(!b)return;if(!await ask('이 계측기 R&R 결과를 삭제할까요?','삭제'))return;GRRS=GRRS.filter(r=>String(r.id)!==b.dataset.grdel);saveGRRS();renderGauge()});
+function gPrint(id,f){const r=GRRS.find(x=>String(x.id)===String(id));if(!r)return;if(!r.vx){toast('측정값을 저장하기 전에 만든 기록이라 다시 출력할 수 없습니다');return}
+  const VX=JSON.parse(JSON.stringify(r.vx)),g=GAU[r.gid];if(g){VX.info.gauge=g.name;VX.info.gno=g.no;VX.info.serial=g.sn}
+  const o=calcVar(VX);if(!o.complete){toast('저장된 측정값이 모자라 계산할 수 없습니다');return}
+  if(f==='form'&&VX.k===3&&VX.r===3&&VX.n===10)xlVarForm(o,VX);else{if(f==='form')toast('평가자 3명 × 3회 × 시료 10개가 아니라 분석 보고서로 저장합니다');xlVar(o,VX)}}
+$('#gpResXl').onclick=async()=>{const y=+$('#gpYear').value,R=GRRS.filter(r=>gYm(r.date)[0]===y).sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.id-b.id);
+  if(!R.length){toast(`${y}년에 저장된 계측기 R&R 결과가 없습니다`);return}let X;try{X=await loadXL()}catch(e){toast(e.message);return}
+  const wb=new X.Workbook(),ws=wb.addWorksheet(`${y} 계측기 R&R 결과`),H=['No.','실시일','관리번호','계측기명','규격','Serial No.','Part No.','측정 항목','평가자','%GRR','기준','ndc','판정','계획월'],cols=H.length;
+  ws.columns=[5,11,13,24,14,13,13,16,18,8,9,6,11,8].map(w=>({width:w}));
+  mput(ws,1,1,cols,`${y}년 계측기 GAGE R&R 실시 결과 대장`,{b:true,sz:16});ws.getRow(1).height=30;
+  ws.getCell(2,cols).value=`출력일 : ${today()}`;ws.getCell(2,cols).font={size:9};ws.getCell(2,cols).alignment={horizontal:'right'};
+  H.forEach((h,c)=>put(ws,3,c+1,h,{b:true,fill:'FFFFFF00'}));
+  R.forEach((r,i)=>{const g=GAU[r.gid]||{},row=4+i,pl=((g.plan||{})[y]||[]).map(m=>m+'월').join(', ');
+    [i+1,r.date,g.no||r.no||'',g.name||r.name||'',g.spec||'',g.sn||'',r.part||'',r.char||'',(r.people||[]).join(', '),+r.g/100,r.basis==='tol'?'공차':'공정변동',gNdc(r),LV[r.lv]+(r.ndc!=null&&r.ndc<5?' (ndc<5)':''),pl]
+      .forEach((v,c)=>put(ws,row,c+1,v,{nf:c===9?'0.0%':undefined,h:c===3||c===8?'left':undefined,b:c===12,fc:c===12?['FF0B7A55','FFA86400','FFC4123F'][r.lv]:undefined}))});
+  const nr=4+R.length+1;mput(ws,nr,1,cols,'판정 기준 (AIAG MSA): %GRR < 10% 적합 · 10~30% 조건부 적합 · > 30% 부적합, ndc ≥ 5',{h:'left',sz:9});
+  ws.pageSetup={paperSize:9,orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0};
+  await xlSave(wb,`${y}년_계측기_GAGE_R&R_결과대장.xlsx`)};
+$('#gpRes').addEventListener('click',async e=>{const px=e.target.closest('[data-grx]');if(px){gPrint(px.dataset.grx,px.dataset.f);return}
+  const b=e.target.closest('[data-grdel]');if(!b)return;if(!await ask('이 계측기 R&R 결과를 삭제할까요?','삭제'))return;GRRS=GRRS.filter(r=>String(r.id)!==b.dataset.grdel);saveGRRS();renderGauge()});
 $('#gpAdd').onclick=()=>{gSeed();const id='g'+Date.now().toString(36),ord=Math.max(0,...gList().map(g=>g.ord||0))+1;GAU[id]={id,no:'',name:'',spec:'',sn:'',memo:'',ord,plan:{},act:{}};GAU._v=1;saveGAU();gpEditOn=true;renderGauge();
   const f=$(`#gpTable [data-g="${id}"][data-gf="no"]`);if(f){f.focus();f.scrollIntoView({block:'center'})}toast('새 계측기 줄에 관리번호·계측기명·규격·Serial No.를 입력하세요')};
 $('#gpCopy').onclick=async()=>{const y=+$('#gpYear').value,L=gList(),has=L.some(g=>((g.plan||{})[y]||[]).length);
@@ -1535,7 +1554,8 @@ $('#vGauge').addEventListener('change',e=>{V.info.gid=e.target.value||'';gApply(
 function gSaveRR(o){const g=GAU[V.info.gid];if(!g){toast('위에서 계측기 R&R 대상 계측기를 먼저 고르세요');return}
   if(!o||!o.complete||!Number.isFinite(o.g)){toast('측정 데이터를 모두 입력하세요');return}
   const people=range(V.k).map(a=>(V.info['n'+'ABC'[a]]||'').trim()).filter(Boolean);
-  const r={id:Date.now(),gid:g.id,no:g.no,name:g.name,date:V.info.date||today(),g:+o.g.toFixed(1),ndc:o.ndc===Infinity?null:o.ndc,lv:o.lv,basis:o.basis,part:V.info.part||'',char:V.info.char||'',by:V.info.by||'',people};
+  const r={id:Date.now(),gid:g.id,no:g.no,name:g.name,date:V.info.date||today(),g:+o.g.toFixed(1),ndc:o.ndc===Infinity?null:o.ndc,lv:o.lv,basis:o.basis,part:V.info.part||'',char:V.info.char||'',by:V.info.by||'',people,
+    vx:JSON.parse(JSON.stringify({info:Object.assign({},V.info,{track:''}),k:V.k,r:V.r,n:V.n,basis:V.basis,d:range(V.k).map(a=>range(V.r).map(t=>range(V.n).map(p=>String(V.d[a][t][p]??''))))}))};
   GRRS.push(r);saveGRRS();toast(`${g.no} 계측기 R&R 결과를 저장했습니다 (${gYm(r.date)[1]}월 실적 · ${gVerdict(r)})`)}
 $('#gpXl').onclick=async()=>{const y=+$('#gpYear').value,L=gList(),A=gAuto(y);let X;try{X=await loadXL()}catch(e){toast(e.message);return}
   const wb=new X.Workbook(),ws=wb.addWorksheet(`${y} 계측기 R&R`),YEL='FFFFFF00',C0=6,CN=C0+24,cols=CN;
@@ -1852,7 +1872,7 @@ function rrAttEval(d,ref){const N=ref.length,T=d.length,nOK=ref.filter(x=>x===1)
   const kr=kappa(d.flat(),d.flatMap(()=>ref)),e=100*eff/N,m=nNG?100*miss/(nNG*T):0,f=nOK?100*fa/(nOK*T):0;
   return{within:100*within/N,eff:e,miss:m,fa:f,kr,lv:Math.max(e>=90?0:e>=80?1:2,m<=2?0:m<=5?1:2,f<=5?0:f<=10?1:2,kr>=.75?0:kr>=.4?1:2)}}
 function rrSaveAtt(){const w=AT.who,a=AT.a,o=rrAttEval(AT.d,a.ref),sid=Date.now();
-  RRS.push({id:sid,type:'att',e:w.e,n:w.n,k:w.k,d:w.d,x:w.x,ts:Date.now(),test:w.test?1:undefined,data:AT.d,part:a.part,res:{eff:+o.eff.toFixed(1),miss:+o.miss.toFixed(1),fa:+o.fa.toFixed(1),kr:+o.kr.toFixed(2),lv:o.lv}});saveRRS();
+  RRS.push({id:sid,type:'att',e:w.e,n:w.n,k:w.k,d:w.d,x:w.x,ts:Date.now(),test:w.test?1:undefined,data:AT.d,part:a.part,ref:a.ref.slice(0,(AT.d[0]||a.ref).length),desc:a.desc||'',char:a.char||'',res:{eff:+o.eff.toFixed(1),miss:+o.miss.toFixed(1),fa:+o.fa.toFixed(1),kr:+o.kr.toFixed(2),lv:o.lv}});saveRRS();
   HIST=LS.get('grr_hist',[]);HIST.push({id:Date.now(),type:'att',date:today(),part:a.part,track:w.k,people:[{n:w.n,e:w.e,lv:o.lv,v:+o.eff.toFixed(1),m:+o.miss.toFixed(1)}],lv:o.lv,inst:'',src:'user',sid,test:w.test?1:undefined});LS.set('grr_hist',HIST);
   return w}
 /* 계량형 조 편성 (공통 문제지 1개)
@@ -1874,7 +1894,7 @@ function rrCalc(members,prims,kind){const pr=PRESETS.find(p=>p.id===RRC.varP)||{
   if(members.length<2||members.length>3)return null;
   const o=calcVar({info,k:members.length,r:3,n:10,basis:'tv',d:members.map(s=>s.data.map(r=>r.map(String)))});if(!o||!o.complete||!Number.isFinite(o.g))return null;
   const gid='g'+Date.now()+Math.random().toString(36).slice(2,5),g=+o.g.toFixed(1);
-  prims.forEach(s=>{s.grp=gid;s.res={g,lv:o.lv,kind,with:members.filter(m=>m.e!==s.e).map(m=>m.n)}});
+  prims.forEach(s=>{s.grp=gid;s.res={g,lv:o.lv,kind,with:members.filter(m=>m.e!==s.e).map(m=>m.n),mem:members.map(m=>m.id),dt:today()}});
   HIST=LS.get('grr_hist',[]);HIST.push({id:Date.now()+Math.floor(Math.random()*1000),type:'var',date:today(),part:pr.part||'',track:prims[0].k,people:prims.map(s=>({n:s.n,e:s.e,lv:o.lv,v:g})),lv:o.lv,inst:INST[pr.inst]||'',src:'user',kind,grp:gid,with:members.map(m=>m.n),test:prims.some(s=>s.test)?1:undefined});LS.set('grr_hist',HIST);
   return o}
 function rrVarSync(x){if(!RRC.varP)return[];const out=[];
@@ -1888,6 +1908,23 @@ function rrVarSync(x){if(!RRC.varP)return[];const out=[];
     if(ps.some(s=>!s)||fs.some(s=>!s))return;const todo=ps.filter(s=>!s.res);if(!todo.length)return;
     out.push(rrCalc([...ps,...fs],todo,'grp'))});
   saveRRS();return out.filter(Boolean)}
+/* 실기 제출 기록 다시 출력: 계량형은 그 사람이 함께 계산된 조 전체 측정값으로, 계수형은 본인 결과로 */
+function rrMembers(s){const R=RRS.filter(x=>x.type==='var'&&x.preset===s.preset&&!!x.test===!!s.test);
+  if(s.res&&s.res.mem){const L=s.res.mem.map(id=>RRS.find(x=>x.id===id)).filter(Boolean);if(L.length===s.res.mem.length)return L}
+  /* 예전 기록: 같은 조(grp) → 이름으로 그때 쓰인 측정값 찾기 */
+  const mem=[s],tmax=Math.max(s.ts,...R.filter(x=>s.grp&&x.grp===s.grp).map(x=>x.ts));
+  ((s.res&&s.res.with)||[]).forEach(nm=>{const c=R.filter(x=>x.n===nm&&!mem.includes(x));const m=c.find(x=>s.grp&&x.grp===s.grp)||c.filter(x=>x.ts<=tmax).sort((a,b)=>b.ts-a.ts)[0]||c.sort((a,b)=>b.ts-a.ts)[0];if(m)mem.push(m)});
+  return mem}
+function rrVX(s){const mem=rrMembers(s).slice(0,3),pr=PRESETS.find(p=>p.id===s.preset)||{};
+  const info={inst:pr.inst,preset:pr.id,dept:'품질팀',date:(s.res&&s.res.dt)||ymd(Math.max(...mem.map(m=>m.ts))),by:'',track:s.k};PK.forEach(k=>info[k]=pr[k]);mem.forEach((m,a)=>info['n'+'ABC'[a]]=m.n);
+  return{VX:{info,k:mem.length,r:3,n:10,basis:'tv',d:mem.map(m=>m.data.map(r=>r.map(String)))},mem}}
+function rrPrint(s,f){if(f==='att'){const ref=s.ref||(RRC.att.ref&&RRC.att.ref.length>=(s.data[0]||[]).length&&(!s.part||s.part===RRC.att.part)?RRC.att.ref.slice(0,s.data[0].length):null);
+    if(!ref){toast('기준(OK/NG) 정보가 없는 예전 기록이라 다시 출력할 수 없습니다');return}
+    const o=rrAttEval(s.data,ref),nOK=ref.filter(x=>x===1).length;
+    return xlAttSrv({name:`${s.x||''} · ${s.n}`,att:{part:s.part||RRC.att.part||'',desc:s.desc||RRC.att.desc||'',char:s.char||RRC.att.char||'',trials:s.data.length,ref}},{N:ref.length,nOK,nNG:ref.length-nOK,people:[Object.assign({name:s.n},o,{d:s.data})]})}
+  const {VX,mem}=rrVX(s);if(mem.length<2){toast('함께 계산된 조원의 측정값을 찾을 수 없습니다');return}
+  const o=calcVar(VX);if(!o.complete){toast('측정값이 모자라 계산할 수 없습니다');return}
+  if(f==='form'&&mem.length===3)xlVarForm(o,VX);else{if(f==='form')toast('평가자가 2명인 조라 분석 보고서로 저장합니다');xlVar(o,VX)}}
 /* 관리자: 조원이 모자라도 입력한 사람만으로 계산 (2명 이상) */
 function rrForce(gi,x){const g=rrPlan()[gi];if(!g)return null;const ps=g.prim.map(p=>rrSubOf(p.e,x,true)).filter(Boolean),fs=g.fill.map(p=>rrSubOf(p.e,x)).filter(Boolean);
   const todo=ps.filter(s=>!s.res);if(!todo.length)return null;const o=rrCalc([...ps,...fs].slice(0,3),todo,'force');saveRRS();return o}
@@ -1908,7 +1945,7 @@ function rrAdmin(){const f=$('#rrAttForm'),a=RRC.att;RRD=a.ref.slice();$('#rrOn'
   $('#rrPend').innerHTML=!RRC.varP?'<tbody><tr><td class="note">계량형 공통 문제지를 고르면 조 편성이 표시됩니다.</td></tr></tbody>':!G.length?'<tbody><tr><td class="note">등록된 수입·순회 검사원이 없습니다.</td></tr></tbody>'
     :`<thead><tr><th>조</th><th>조원</th><th>채움</th><th>결과</th><th></th></tr></thead><tbody>${G.map((g,gi)=>{const ps=g.prim.map(p=>rrSubOf(p.e,x,true)),done=ps.filter(Boolean),res=done.find(s=>s.res&&s.res.kind!=='re'),miss=ps.filter(s=>!s).length+g.fill.filter(p=>!rrSubOf(p.e,x)).length;
       return`<tr><td>${gi+1}조</td><td style="text-align:left">${g.prim.map(p=>cell(p)).join('<br>')}</td><td style="text-align:left">${g.fill.length?g.fill.map(p=>cell(p,true)).join('<br>'):'-'}</td><td>${res?`${LV[res.res.lv]} · %GRR ${res.res.g}%`:miss?`<span class="note">${miss}명 입력 대기</span>`:'-'}</td><td>${!res&&done.some(s=>!s.res)&&done.length+g.fill.filter(p=>rrSubOf(p.e,x)).length>=2?`<button class="btn" data-rrg="${gi}">입력한 사람만으로 집계</button>`:''}</td></tr>`}).join('')}</tbody>`;  const L=RRS.slice().sort((a,b)=>b.ts-a.ts);
-  $('#rrSubs').innerHTML=L.length?`<thead><tr><th>제출</th><th>성명</th><th>자격인증번호</th><th>종류</th><th>회차</th><th>결과</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${dt(s.ts)}</td><td>${s.test?'<span class="tbadge">테스트</span>':''}${esc(s.n)}</td><td>${esc(s.e)}</td><td>${s.type==='att'?'계수형':'계량형'}</td><td>${esc(s.x)}</td><td style="text-align:left">${s.type==='att'&&s.res?`${LV[s.res.lv]} · 유효성 ${s.res.eff}% · 미스 ${s.res.miss}% · 오경보 ${s.res.fa}%`:s.res?`${LV[s.res.lv]} · %GRR ${s.res.g}%${s.res.kind==='re'?' · 재평가':''}${s.res.with&&s.res.with.length?`<br><span class="note">함께: ${esc(s.res.with.join(', '))}</span>`:''}`:'<span class="note">집계 대기</span>'}</td><td><button class="btn" data-rrd="${s.id}">삭제</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">아직 제출된 실기가 없습니다.</td></tr></tbody>'}
+  $('#rrSubs').innerHTML=L.length?`<thead><tr><th>제출</th><th>성명</th><th>자격인증번호</th><th>종류</th><th>회차</th><th>결과</th><th></th></tr></thead><tbody>${L.map(s=>`<tr><td>${dt(s.ts)}</td><td>${s.test?'<span class="tbadge">테스트</span>':''}${esc(s.n)}</td><td>${esc(s.e)}</td><td>${s.type==='att'?'계수형':'계량형'}</td><td>${esc(s.x)}</td><td style="text-align:left">${s.type==='att'&&s.res?`${LV[s.res.lv]} · 유효성 ${s.res.eff}% · 미스 ${s.res.miss}% · 오경보 ${s.res.fa}%`:s.res?`${LV[s.res.lv]} · %GRR ${s.res.g}%${s.res.kind==='re'?' · 재평가':''}${s.res.with&&s.res.with.length?`<br><span class="note">함께: ${esc(s.res.with.join(', '))}</span>`:''}`:'<span class="note">집계 대기</span>'}</td><td style="white-space:nowrap">${s.type==='att'?`<button class="btn sm" data-rrx="${s.id}" data-f="att">결과 엑셀</button> `:s.res?`<button class="btn sm" data-rrx="${s.id}" data-f="form" title="이 사람이 함께 측정한 조의 사내 양식 CHECK SHEET">CHECK SHEET</button> <button class="btn sm" data-rrx="${s.id}" data-f="rep">분석 보고서</button> `:''}<button class="btn sm" data-rrd="${s.id}">삭제</button></td></tr>`).join('')}</tbody>`:'<tbody><tr><td class="note">아직 제출된 실기가 없습니다.</td></tr></tbody>'}
 function rrDrawRef(){const ref=RRD;$('#rrRef').innerHTML=ref.map((v,i)=>`<button type="button" data-r="${i}" class="${v?'':'ng'}">${i+1}<br>${v?'OK':'NG'}</button>`).join('');
   const ng=ref.filter(v=>v===0).length;$('#rrRefCnt').textContent=`양품 ${ref.length-ng} · 불량 ${ng}${ref.length-ng<20||ng<10?' (지침서: 양품 20개 이상, 불량 10개 이상)':''}`}
 $('#rrRef').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;const i=+b.dataset.r;RRD[i]=RRD[i]?0:1;rrDrawRef()});
@@ -1919,7 +1956,8 @@ $('#rrSave').onclick=async()=>{const f=$('#rrAttForm'),a=RRC.att,part=f.part.val
   RRC.varP=$('#rrVarP').value;saveRRC();
   toast(rrAttOn()?'R&R 실기 설정을 저장했습니다':'저장했습니다. 계수형 품번을 넣어야 사용자가 실기를 할 수 있습니다');rrAdmin()};
 $('#rrPend').addEventListener('click',e=>{const b=e.target.closest('[data-rrg]');if(!b)return;const o=rrForce(+b.dataset.rrg,S().examId);toast(o?`%GRR ${o.g.toFixed(1)}% · ${LV[o.lv]} — 자격 현황에 저장했습니다`:'입력값을 계산할 수 없습니다');rrAdmin()});
-$('#rrSubs').addEventListener('click',async e=>{const b=e.target.closest('[data-rrd]');if(!b)return;const s=RRS.find(x=>String(x.id)===b.dataset.rrd);if(!s)return;
+$('#rrSubs').addEventListener('click',async e=>{const px=e.target.closest('[data-rrx]');if(px){const s=RRS.find(x=>String(x.id)===px.dataset.rrx);if(s)rrPrint(s,px.dataset.f);return}
+  const b=e.target.closest('[data-rrd]');if(!b)return;const s=RRS.find(x=>String(x.id)===b.dataset.rrd);if(!s)return;
   if(!await ask(`${s.n}의 ${s.type==='att'?'계수형':'계량형'} 실기 제출을 지울까요?\n자격 현황에 저장된 이 사람의 결과도 함께 지워지며, 이 사람이 다시 입력할 수 있습니다.`,'삭제'))return;
   rrPurge([s]);if(!s.test){const no=certNo(s.e),doc=CDOC[no];if(doc&&String(doc.cd)>=ymd(s.ts)){delete CDOC[no];saveCD()}}rrAdmin();renderCert()});
 
